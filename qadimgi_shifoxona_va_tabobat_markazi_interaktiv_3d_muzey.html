@@ -1,0 +1,2708 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Qadimgi Shifoxona va Tabobat Markazi — Interaktiv 3D Muzey</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --beige: #f3e8d2;
+      --beige-soft: rgba(243, 232, 210, 0.92);
+      --sand: #dfd0b4;
+      --brown: #4a3222;
+      --brown-dark: #2c1c12;
+      --emerald: #1f5c4d;
+      --emerald-light: #2b7a66;
+      --gold: #c89b3c;
+      --gold-light: #e4bf68;
+      --glass-bg: rgba(34, 23, 16, 0.72);
+      --glass-border: rgba(228, 191, 104, 0.34);
+      --glass-shadow: 0 12px 36px rgba(18, 11, 7, 0.42);
+      --radius: 16px;
+      --radius-sm: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1d140e;
+      color: var(--beige);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    #scene-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    /* Loading Overlay */
+    #loading-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at center, #3b271a 0%, #1c120c 100%);
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+    #loading-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .loader-arch {
+      width: 72px;
+      height: 86px;
+      border: 3px solid var(--gold);
+      border-radius: 40px 40px 6px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+      position: relative;
+      box-shadow: 0 0 28px rgba(200, 155, 60, 0.28);
+    }
+    .loader-arch::before {
+      content: "";
+      width: 28px;
+      height: 28px;
+      border: 3px solid var(--emerald-light);
+      border-top-color: var(--gold-light);
+      border-radius: 50%;
+      animation: spin 1.1s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .loader-title {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: clamp(1.2rem, 3vw, 1.9rem);
+      color: var(--gold-light);
+      text-align: center;
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+    }
+    .loader-sub {
+      color: rgba(243, 232, 210, 0.8);
+      font-size: 0.92rem;
+      text-align: center;
+      margin-bottom: 22px;
+      max-width: 420px;
+    }
+    .progress-track {
+      width: min(320px, 80vw);
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(243, 232, 210, 0.14);
+      overflow: hidden;
+      border: 1px solid rgba(200, 155, 60, 0.25);
+    }
+    .progress-fill {
+      height: 100%;
+      width: 8%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--emerald-light), var(--gold-light));
+      transition: width 0.25s ease;
+    }
+
+    /* Glass Utility */
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+    }
+
+    /* Top Header */
+    #top-bar {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+    .brand-card {
+      pointer-events: auto;
+      padding: 10px 16px;
+      border-radius: var(--radius);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      max-width: 440px;
+    }
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--emerald), #154035);
+      border: 1px solid var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: var(--gold-light);
+      font-family: 'Cinzel', Georgia, serif;
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+    .brand-text h1 {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: clamp(0.88rem, 1.8vw, 1.12rem);
+      color: var(--gold-light);
+      line-height: 1.15;
+    }
+    .brand-text p {
+      font-size: 0.72rem;
+      color: rgba(243, 232, 210, 0.78);
+      margin-top: 2px;
+    }
+
+    .top-actions {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--glass-border);
+      background: rgba(44, 28, 18, 0.8);
+      color: var(--beige);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      user-select: none;
+    }
+    .btn:hover {
+      background: rgba(74, 50, 34, 0.94);
+      border-color: var(--gold-light);
+      transform: translateY(-1px);
+    }
+    .btn:active {
+      transform: translateY(0);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--emerald), #184a3e);
+      border-color: var(--gold);
+      color: #fff7e6;
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, var(--emerald-light), var(--emerald));
+    }
+    .btn-gold {
+      background: linear-gradient(135deg, #b8872b, #966a1d);
+      border-color: var(--gold-light);
+      color: #fff9ec;
+    }
+    .btn-gold:hover {
+      background: linear-gradient(135deg, #d19e3c, #ad7c24);
+    }
+    .btn.active {
+      background: var(--emerald);
+      border-color: var(--gold-light);
+      box-shadow: 0 0 0 2px rgba(228, 191, 104, 0.25);
+    }
+    .btn-sm {
+      padding: 7px 11px;
+      font-size: 0.76rem;
+    }
+    .btn-icon {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+    }
+
+    /* Projected 3D Room Labels */
+    #labels-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .room-pin {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      background: rgba(31, 92, 77, 0.86);
+      border: 1px solid rgba(228, 191, 104, 0.7);
+      color: #fbf3e4;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      transition: background 0.18s ease, transform 0.18s ease;
+    }
+    .room-pin:hover {
+      background: var(--gold);
+      color: var(--brown-dark);
+      transform: translate(-50%, -108%) scale(1.04);
+    }
+    .room-pin.hidden {
+      display: none;
+    }
+
+    /* Left Navigation Panel (Rooms & Quick Actions) */
+    #side-nav {
+      position: fixed;
+      left: 14px;
+      top: 84px;
+      z-index: 18;
+      width: 248px;
+      border-radius: var(--radius);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: calc(100vh - 180px);
+      overflow-y: auto;
+      transition: transform 0.28s ease, opacity 0.28s ease;
+    }
+    #side-nav.collapsed {
+      transform: translateX(calc(-100% - 20px));
+      opacity: 0;
+      pointer-events: none;
+    }
+    .nav-section-title {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold-light);
+      font-weight: 700;
+      padding: 4px 4px 2px;
+    }
+    .room-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .room-btn {
+      width: 100%;
+      justify-content: flex-start;
+      text-align: left;
+      padding: 8px 10px;
+      font-size: 0.8rem;
+      border-radius: 9px;
+      background: rgba(243, 232, 210, 0.06);
+      border: 1px solid rgba(228, 191, 104, 0.18);
+    }
+    .room-btn .num {
+      display: inline-flex;
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      background: rgba(200, 155, 60, 0.22);
+      color: var(--gold-light);
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .room-btn.active {
+      background: rgba(31, 92, 77, 0.85);
+      border-color: var(--gold-light);
+    }
+
+    .nav-divider {
+      height: 1px;
+      background: rgba(228, 191, 104, 0.2);
+      margin: 4px 0;
+    }
+
+    .herb-chips {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+    .herb-chip {
+      padding: 6px 8px;
+      font-size: 0.74rem;
+      border-radius: 8px;
+      background: rgba(31, 92, 77, 0.28);
+      border: 1px solid rgba(93, 181, 146, 0.35);
+      color: #e6f5ee;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      font-weight: 500;
+      text-align: center;
+    }
+    .herb-chip:hover {
+      background: rgba(31, 92, 77, 0.7);
+      border-color: var(--gold-light);
+    }
+
+    /* Right Info Panel (Object / Herb / Room Details) */
+    #info-panel {
+      position: fixed;
+      right: 14px;
+      top: 84px;
+      z-index: 22;
+      width: min(350px, calc(100vw - 28px));
+      max-height: calc(100vh - 180px);
+      overflow-y: auto;
+      border-radius: var(--radius);
+      padding: 16px;
+      transition: transform 0.28s ease, opacity 0.28s ease;
+    }
+    #info-panel.hidden {
+      transform: translateX(calc(100% + 24px));
+      opacity: 0;
+      pointer-events: none;
+    }
+    .panel-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .panel-badge {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(31, 92, 77, 0.85);
+      color: var(--gold-light);
+      border: 1px solid rgba(228, 191, 104, 0.45);
+      margin-bottom: 6px;
+    }
+    .panel-title {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: 1.08rem;
+      color: var(--gold-light);
+      line-height: 1.25;
+    }
+    .panel-close {
+      background: rgba(243, 232, 210, 0.1);
+      border: 1px solid rgba(228, 191, 104, 0.28);
+      color: var(--beige);
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+    .panel-close:hover {
+      background: rgba(200, 155, 60, 0.28);
+    }
+    .info-block {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(228, 191, 104, 0.18);
+    }
+    .info-block h4 {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #9ed9c5;
+      margin-bottom: 4px;
+    }
+    .info-block p {
+      font-size: 0.84rem;
+      line-height: 1.5;
+      color: var(--beige);
+    }
+    .edu-note {
+      margin-top: 12px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(200, 155, 60, 0.14);
+      border: 1px solid rgba(228, 191, 104, 0.42);
+      font-size: 0.76rem;
+      line-height: 1.45;
+      color: #f6e1ad;
+    }
+
+    /* Bottom Dock (Tour & Medicine Animation Controls) */
+    #bottom-dock {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      width: min(760px, calc(100vw - 24px));
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .dock-tabs {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .dock-tab-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .dock-status {
+      font-size: 0.76rem;
+      color: var(--gold-light);
+      font-weight: 600;
+    }
+    .dock-body {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      border-top: 1px solid rgba(228, 191, 104, 0.18);
+      padding-top: 8px;
+    }
+    .dock-text {
+      flex: 1 1 260px;
+      min-width: 0;
+    }
+    .dock-text strong {
+      color: var(--gold-light);
+      font-size: 0.84rem;
+      display: block;
+    }
+    .dock-text span {
+      font-size: 0.78rem;
+      color: rgba(243, 232, 210, 0.88);
+      line-height: 1.38;
+      display: block;
+      margin-top: 2px;
+    }
+    .dock-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .step-dots {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      margin-top: 6px;
+    }
+    .step-dot {
+      width: 22px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(243, 232, 210, 0.22);
+      transition: background 0.2s ease, width 0.2s ease;
+    }
+    .step-dot.done {
+      background: var(--emerald-light);
+    }
+    .step-dot.active {
+      background: var(--gold-light);
+      width: 30px;
+    }
+
+    /* History Modal */
+    #history-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(16, 10, 7, 0.74);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+    #history-modal.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .modal-card {
+      width: min(860px, 100%);
+      max-height: 88vh;
+      border-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-head {
+      padding: 18px 22px;
+      border-bottom: 1px solid rgba(228, 191, 104, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .modal-head h2 {
+      font-family: 'Cinzel', Georgia, serif;
+      color: var(--gold-light);
+      font-size: clamp(1.05rem, 2.5vw, 1.35rem);
+    }
+    .modal-layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      overflow: hidden;
+      flex: 1;
+      min-height: 360px;
+    }
+    .modal-topics {
+      border-right: 1px solid rgba(228, 191, 104, 0.2);
+      padding: 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: rgba(24, 16, 11, 0.45);
+    }
+    .topic-btn {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: rgba(243, 232, 210, 0.85);
+      font-size: 0.82rem;
+      line-height: 1.35;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 500;
+      transition: all 0.18s ease;
+    }
+    .topic-btn:hover {
+      background: rgba(243, 232, 210, 0.08);
+    }
+    .topic-btn.active {
+      background: rgba(31, 92, 77, 0.72);
+      border-color: var(--gold);
+      color: #fff8ea;
+      font-weight: 600;
+    }
+    .modal-content {
+      padding: 20px 24px;
+      overflow-y: auto;
+    }
+    .modal-content h3 {
+      font-family: 'Cinzel', Georgia, serif;
+      color: var(--gold-light);
+      font-size: 1.15rem;
+      margin-bottom: 10px;
+    }
+    .modal-content p {
+      font-size: 0.92rem;
+      line-height: 1.65;
+      color: var(--beige);
+      margin-bottom: 12px;
+    }
+    .modal-content ul {
+      padding-left: 18px;
+      margin-bottom: 12px;
+    }
+    .modal-content li {
+      font-size: 0.88rem;
+      line-height: 1.55;
+      margin-bottom: 6px;
+      color: rgba(243, 232, 210, 0.92);
+    }
+    .source-box {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(31, 92, 77, 0.25);
+      border: 1px solid rgba(158, 217, 197, 0.3);
+      font-size: 0.78rem;
+      color: #bfe8d8;
+      line-height: 1.45;
+    }
+
+    /* Hint Toast */
+    #hint-toast {
+      position: fixed;
+      top: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      color: var(--beige);
+      pointer-events: none;
+      opacity: 0.92;
+      transition: opacity 0.4s ease;
+      text-align: center;
+      max-width: calc(100vw - 32px);
+    }
+
+    /* Hover Tooltip */
+    #hover-tip {
+      position: fixed;
+      z-index: 40;
+      pointer-events: none;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: rgba(28, 18, 12, 0.92);
+      border: 1px solid var(--gold);
+      color: var(--gold-light);
+      font-size: 0.76rem;
+      font-weight: 600;
+      transform: translate(12px, -50%);
+      display: none;
+      white-space: nowrap;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+    }
+
+    /* WebGL Fallback */
+    #webgl-error {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: #22160f;
+      color: var(--beige);
+      text-align: center;
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(228, 191, 104, 0.35);
+      border-radius: 999px;
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      #side-nav {
+        width: 230px;
+      }
+      #hint-toast {
+        display: none;
+      }
+    }
+    @media (max-width: 720px) {
+      #top-bar {
+        top: 10px;
+        left: 10px;
+        right: 10px;
+        flex-wrap: wrap;
+      }
+      .brand-card {
+        padding: 8px 11px;
+        gap: 9px;
+        max-width: 100%;
+        flex: 1 1 auto;
+      }
+      .brand-badge {
+        width: 32px;
+        height: 32px;
+        font-size: 0.9rem;
+      }
+      .brand-text p {
+        display: none;
+      }
+      .btn {
+        padding: 8px 11px;
+        font-size: 0.76rem;
+      }
+      #side-nav {
+        top: 66px;
+        left: 10px;
+        width: min(260px, calc(100vw - 20px));
+        max-height: 55vh;
+      }
+      #info-panel {
+        top: auto;
+        bottom: 146px;
+        right: 10px;
+        left: 10px;
+        width: auto;
+        max-height: 44vh;
+      }
+      #info-panel.hidden {
+        transform: translateY(30px);
+      }
+      #bottom-dock {
+        bottom: 10px;
+        width: calc(100vw - 20px);
+        padding: 9px 11px;
+      }
+      .modal-layout {
+        grid-template-columns: 1fr;
+        max-height: 76vh;
+      }
+      .modal-topics {
+        border-right: none;
+        border-bottom: 1px solid rgba(228, 191, 104, 0.2);
+        flex-direction: row;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: 8px;
+      }
+      .topic-btn {
+        white-space: nowrap;
+        width: auto;
+        flex-shrink: 0;
+        padding: 8px 10px;
+      }
+      .modal-content {
+        padding: 16px;
+      }
+      .room-pin {
+        font-size: 0.65rem;
+        padding: 3px 7px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Loading Screen -->
+  <div id="loading-screen">
+    <div class="loader-arch"></div>
+    <h1 class="loader-title">Qadimgi Shifoxona va Tabobat Markazi</h1>
+    <p class="loader-sub">O‘zbekiston va Sharq tabobati tarixiga bag‘ishlangan interaktiv 3D virtual muzey yuklanmoqda...</p>
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+  </div>
+
+  <!-- WebGL Error Fallback -->
+  <div id="webgl-error">
+    <div>
+      <h2 style="color: #e4bf68; font-family: 'Cinzel', serif; margin-bottom: 10px;">3D sahnani yuklab bo‘lmadi</h2>
+      <p style="max-width: 440px; line-height: 1.5;">Brauzeringizda WebGL qo‘llab-quvvatlanmagan yoki o‘chirilgan bo‘lishi mumkin. Zamonaviy Chrome, Edge, Firefox yoki Safari brauzerida ochib ko‘ring.</p>
+    </div>
+  </div>
+
+  <!-- 3D Canvas Container -->
+  <div id="scene-container"></div>
+
+  <!-- Projected 3D Room Pins -->
+  <div id="labels-layer"></div>
+
+  <!-- Hover Tooltip -->
+  <div id="hover-tip"></div>
+
+  <!-- Top Bar -->
+  <header id="top-bar">
+    <div class="brand-card glass">
+      <div class="brand-badge">T</div>
+      <div class="brand-text">
+        <h1>Qadimgi Shifoxona (Bimariston)</h1>
+        <p>Sharq tabobati tarixi • Interaktiv 3D muzey</p>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <button class="btn" id="btn-toggle-nav" title="Xonalar menyusi">Xonalar</button>
+      <button class="btn btn-primary" id="btn-start-tour">Sayohat</button>
+      <button class="btn btn-gold" id="btn-open-history">Tarix</button>
+      <button class="btn" id="btn-toggle-labels" title="Xona nomlarini ko‘rsatish">Yorliqlar</button>
+      <button class="btn" id="btn-reset-cam" title="Kamerani boshlang‘ich holatga qaytarish">Tiklash</button>
+    </div>
+  </header>
+
+  <!-- Subtle Hint -->
+  <div id="hint-toast" class="glass">
+    360° aylantirish uchun suring • Yaqinlashtirish uchun g‘ildirak • Ma‘lumot uchun 3D obyektga bosing
+  </div>
+
+  <!-- Left Navigation Panel -->
+  <aside id="side-nav" class="glass">
+    <div class="nav-section-title">Shifoxona bo‘limlari</div>
+    <div class="room-list" id="room-list"></div>
+
+    <div class="nav-divider"></div>
+
+    <div class="nav-section-title">Dorivor o‘simliklar burchagi</div>
+    <div class="herb-chips" id="herb-chips"></div>
+
+    <div class="nav-divider"></div>
+
+    <div class="nav-section-title">Ko‘rinish sozlamalari</div>
+    <button class="btn btn-sm" id="btn-toggle-walls" style="width: 100%; justify-content: space-between;">
+      <span>Old devor ko‘rinishi</span>
+      <span id="walls-state">Past</span>
+    </button>
+  </aside>
+
+  <!-- Right Object / Herb Info Panel -->
+  <section id="info-panel" class="glass hidden" aria-live="polite">
+    <div class="panel-header">
+      <div>
+        <span class="panel-badge" id="info-category">Tarixiy obyekt</span>
+        <h3 class="panel-title" id="info-title">Obyekt nomi</h3>
+      </div>
+      <button class="panel-close" id="btn-close-info" aria-label="Yopish">&times;</button>
+    </div>
+    <div id="info-body"></div>
+  </section>
+
+  <!-- Bottom Interactive Dock (Tour + Apothecary Animation) -->
+  <footer id="bottom-dock" class="glass">
+    <div class="dock-tabs">
+      <div class="dock-tab-group">
+        <button class="btn btn-sm active" id="tab-tour">Shifoxona bo‘ylab sayohat</button>
+        <button class="btn btn-sm" id="tab-prep">Dori tayyorlash namoyishi</button>
+      </div>
+      <div class="dock-status" id="dock-status">1 / 6 — Tashqi ko‘rinish</div>
+    </div>
+
+    <!-- Tour Body -->
+    <div class="dock-body" id="tour-body">
+      <div class="dock-text">
+        <strong id="tour-title">1. Shifoxonaning tashqi ko‘rinishi</strong>
+        <span id="tour-desc">Qadimgi Sharq bimaristoni g‘isht devorlar, peshtoq va ichki hovli bilan qurilgan bo‘lib, bemorlar uchun osoyishta muhit yaratgan.</span>
+        <div class="step-dots" id="tour-dots"></div>
+      </div>
+      <div class="dock-controls">
+        <button class="btn btn-sm" id="btn-tour-prev">Oldingi</button>
+        <button class="btn btn-sm btn-primary" id="btn-tour-next">Keyingi</button>
+      </div>
+    </div>
+
+    <!-- Preparation Animation Body -->
+    <div class="dock-body" id="prep-body" style="display: none;">
+      <div class="dock-text">
+        <strong id="prep-title">1. Dorivor o‘simliklarni tanlash</strong>
+        <span id="prep-desc">Tarixiy namoyish: quritilgan o‘simlik namunalari tokchadan stolga keltiriladi. (Faqat ta‘limiy ko‘rsatuv.)</span>
+        <div class="step-dots" id="prep-dots"></div>
+      </div>
+      <div class="dock-controls">
+        <button class="btn btn-sm btn-primary" id="btn-prep-play">PLAY</button>
+        <button class="btn btn-sm" id="btn-prep-pause">PAUSE</button>
+        <button class="btn btn-sm" id="btn-prep-next">NEXT STEP</button>
+        <button class="btn btn-sm" id="btn-prep-reset">RESET</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Historical Knowledge Modal -->
+  <div id="history-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="history-modal-title">
+    <div class="modal-card glass">
+      <div class="modal-head">
+        <div>
+          <h2 id="history-modal-title">Sharq Tabobati va Tarixiy Ma‘lumotlar</h2>
+        </div>
+        <button class="panel-close" id="btn-close-history" aria-label="Yopish">&times;</button>
+      </div>
+      <div class="modal-layout">
+        <nav class="modal-topics" id="history-topics"></nav>
+        <article class="modal-content" id="history-content"></article>
+      </div>
+    </div>
+  </div>
+
+  <!-- Three.js & OrbitControls CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ---------------- DATA: TOUR STOPS (6) ---------------- */
+      const TOUR_STOPS = [
+        {
+          id: 'exterior',
+          short: 'Tashqi ko‘rinish',
+          title: '1. Shifoxonaning tashqi ko‘rinishi',
+          desc: 'O‘rta asr Sharq shifoxonalari (bimaristonlar) pishiq g‘isht, arkali peshtoq va keng ichki hovli asosida qurilgan. Markazdagi favvora va bog‘ havo aylanishini yaxshilab, osoyishta muhit yaratgan.',
+          cam: { x: 0, y: 18, z: 27 },
+          target: { x: 0, y: 1.5, z: 0 },
+          pinPos: { x: 0, y: 6.2, z: 10.2 }
+        },
+        {
+          id: 'physician',
+          short: 'Tabiblar xonasi',
+          title: '2. Tabiblar xonasi',
+          desc: 'Tabiblar bemorlarning ahvolini kuzatib, yozma qaydnoma yuritgan, tarixiy asboblar va tibbiy qo‘lyozmalarga tayanib xulosa chiqargan. Bu yerda tabib stoli va ish joyi joylashgan.',
+          cam: { x: -4.2, y: 5.5, z: 2.2 },
+          target: { x: -9.0, y: 1.4, z: -2.8 },
+          pinPos: { x: -9.0, y: 3.4, z: -2.8 }
+        },
+        {
+          id: 'ward',
+          short: 'Bemorlar xonasi',
+          title: '3. Bemorlar dam oladigan xona',
+          desc: 'O‘rta asrlardagi yirik bimaristonlarda bemorlar kasallik turiga ko‘ra alohida bo‘limlarga ajratilgan. Xonada yog‘och karavotlar, toza suv idishlari va havo kiradigan panjarali derazalar bo‘lgan.',
+          cam: { x: -3.2, y: 5.4, z: 9.8 },
+          target: { x: -9.0, y: 1.0, z: 4.5 },
+          pinPos: { x: -9.0, y: 3.1, z: 4.5 }
+        },
+        {
+          id: 'apothecary',
+          short: 'Dori tayyorlash xonasi',
+          title: '4. Dori tayyorlash xonasi',
+          desc: 'Sharq shifoxonalarida maxsus dorixona bo‘limi mavjud bo‘lgan. Unda quritilgan o‘simliklar, shisha flakonlar, loy ko‘zalar va mis hovonchalar saqlangan.',
+          cam: { x: 3.6, y: 5.3, z: 2.2 },
+          target: { x: 8.8, y: 1.5, z: -2.8 },
+          pinPos: { x: 8.8, y: 3.4, z: -2.8 }
+        },
+        {
+          id: 'herbs',
+          short: 'Dorivor o‘simliklar',
+          title: '5. Dorivor o‘simliklar burchagi',
+          desc: 'Qadimgi tabiblar o‘simliklarni hovlida parvarishlab, soyada quritishgan. Bu burchakda tarixiy manbalarda ko‘p tilga olingan 6 ta o‘simlik bilan tanishishingiz mumkin.',
+          cam: { x: 0, y: 5.2, z: 12.8 },
+          target: { x: 0, y: 0.9, z: 6.2 },
+          pinPos: { x: 0, y: 2.5, z: 6.2 }
+        },
+        {
+          id: 'library',
+          short: 'Kutubxona',
+          title: '6. Tibbiyot kutubxonasi',
+          desc: 'Bimaristonlar qoshida qo‘lyozmalar kutubxonasi va darsxona faoliyat yuritgan. Bu yerda Abu Ali ibn Sinoning “Tib qonunlari” kabi asarlari o‘rganilgan va ko‘chirib yozilgan.',
+          cam: { x: 0, y: 5.4, z: -1.8 },
+          target: { x: 0, y: 1.7, z: -7.5 },
+          pinPos: { x: 0, y: 3.8, z: -7.5 }
+        }
+      ];
+
+      /* ---------------- DATA: PREPARATION ANIMATION (5 STEPS) ---------------- */
+      const PREP_STEPS = [
+        {
+          title: '1. Dorivor o‘simliklarni tanlash',
+          desc: 'Tarixiy namoyish: tabib yordamchisi javondagi quritilgan o‘simlik namunasini stolga oladi.'
+        },
+        {
+          title: '2. O‘simliklarni idishga joylashtirish',
+          desc: 'Tanlangan quruq barg va gullar bronza hovoncha (idish) ichiga solinadi.'
+        },
+        {
+          title: '3. Maydalash jarayoni',
+          desc: 'Hovoncha dastasi yordamida namuna bir tekis maydalanadi. (Faqat tarixiy-ta‘limiy ko‘rsatuv.)'
+        },
+        {
+          title: '4. Aralashtirish',
+          desc: 'Suv idishidan ozgina shartli suyuqlik quyilib, aralashma ehtiyotkorlik bilan aylantirib aralashtiriladi.'
+        },
+        {
+          title: '5. Tayyor aralashmani idishga joylashtirish',
+          desc: 'Tarixiy namuna shisha dori idishiga (flakonga) ko‘chirilib, javonga saqlashga qo‘yiladi.'
+        }
+      ];
+
+      /* ---------------- DATA: MEDICINAL HERBS (6) ---------------- */
+      const HERBS_DATA = {
+        yalpiz: {
+          name: 'Yalpiz (Mentha)',
+          category: 'Dorivor o‘simlik • Tarixiy namuna',
+          appearance: 'To‘rt qirrali yashil poya, xushbo‘y tuxumsimon barglar va kichik binafsharang gullarga ega bo‘lgan o‘simlik.',
+          historicalUse: 'O‘rta asr Sharq tabobatida yalpiz xushbo‘y va tetiklashtiruvchi o‘simlik sifatida choy, damlama va ovqatga qo‘shimcha tariqasida qo‘llanilgani qayd etiladi.',
+          records: 'Qadimgi yunon va Sharq tabiblari, jumladan Abu Ali ibn Sinoning “Tib qonunlari” asarida o‘simliklarning xususiyatlari haqidagi boblarda yalpiz turi eslab o‘tiladi.',
+          cam: { x: -3.2, y: 2.7, z: 8.6 },
+          target: { x: -3.2, y: 0.9, z: 6.2 }
+        },
+        moychechak: {
+          name: 'Moychechak (Matricaria)',
+          category: 'Dorivor o‘simlik • Tarixiy namuna',
+          appearance: 'Ingichka shoxlangan poya, oq gulbarglar va sariq o‘zakli mayda to‘pgulga ega.',
+          historicalUse: 'Tarixiy yozuvlarda moychechak gullari quritilib, tinchlantiruvchi va iliq damlamalar tayyorlash uchun ishlatilgani haqida ma‘lumotlar uchraydi.',
+          records: 'O‘rta asr Sharq tabiblari moychechakni o‘simliklar qatorida alohida tasniflab, uning tashqi ko‘rinishi va hidiga ko‘ra turlarini ajratganlar.',
+          cam: { x: -1.9, y: 2.7, z: 8.6 },
+          target: { x: -1.9, y: 0.9, z: 6.2 }
+        },
+        zira: {
+          name: 'Zira (Cuminum)',
+          category: 'Dorivor o‘simlik • Tarixiy namuna',
+          appearance: 'Nozik qirqilgan barglari, soyabonsimon gullari va cho‘zinchoq xushbo‘y urug‘lari bilan ajralib turadi.',
+          historicalUse: 'Markaziy Osiyo tarixida zira ham ziravor, ham qadimgi uy-ro‘zg‘or tabobatida keng qo‘llanilgan an‘anaviy o‘simlik hisoblanadi.',
+          records: 'Ipak yo‘li savdosida zira va boshqa ziravorlar qimmatli mahsulot sifatida tashilgan va qadimgi Sharq manbalarida oziq-ovqat hamda tabobat bilan bog‘liq holda tilga olingan.',
+          cam: { x: -0.6, y: 2.7, z: 8.6 },
+          target: { x: -0.6, y: 0.9, z: 6.2 }
+        },
+        rayhon: {
+          name: 'Rayhon (Ocimum)',
+          category: 'Dorivor o‘simlik • Tarixiy namuna',
+          appearance: 'Yorqin yashil yoki binafsharang-qizg‘ish bargli, kuchli va yoqimli hid taratuvchi bog‘ o‘simligi.',
+          historicalUse: 'O‘zbek xalq madaniyati va qadimgi Sharq hovlilarida rayhon havoni xushbo‘y qiluvchi va an‘anaviy tabobatda ishlatilgan o‘simlik sifatida qadrlangan.',
+          records: 'Abu Ali ibn Sino asarlarida rayhon (boshqa xushbo‘y o‘tlar qatorida) ruhiyatni ko‘taruvchi va havo muhitini yaxshilovchi o‘simliklar haqidagi tarixiy qarashlarda qayd etiladi.',
+          cam: { x: 0.6, y: 2.7, z: 8.6 },
+          target: { x: 0.6, y: 0.9, z: 6.2 }
+        },
+        aloe: {
+          name: 'Aloe (Aloe vera / Sabur)',
+          category: 'Dorivor o‘simlik • Tarixiy namuna',
+          appearance: 'Qalin, etli, chetlarida kichik tikanlari bo‘lgan yashil barglari rozetka shaklida o‘sadi.',
+          historicalUse: 'Tarixiy manbalarda aloe barglari sharbati va quritilgan “sabur” moddasi qadimgi savdogarlar orqali Sharq shifoxonalariga keltirilgani yoziladi.',
+          records: 'Qadimgi yunon tabiblari va o‘rta asr Sharq tibbiy risolalarida aloe ko‘pincha tashqi va ichki qo‘llanilish haqidagi tarixiy tavsiflarda uchraydi.',
+          cam: { x: 1.9, y: 2.7, z: 8.6 },
+          target: { x: 1.9, y: 0.9, z: 6.2 }
+        },
+        namatak: {
+          name: 'Na‘matak (Rosa canina)',
+          category: 'Dorivor o‘simlik • Tarixiy namuna',
+          appearance: 'Tikanli buta, pushti-oq besh yaproqli gullar va kuzda pishadigan yorqin qizil mevalarga ega.',
+          historicalUse: 'O‘rta Osiyo tarixida na‘matak mevalari quritilib, qish mavsumida an‘anaviy damlamalar tayyorlash uchun to‘plangan.',
+          records: 'Sharq tabobati an‘analarida tog‘ va adirlarda o‘suvchi na‘matak qimmatli tabiiy ne‘mat sifatida tilga olinib, quritish va saqlash usullari avloddan-avlodga o‘tgan.',
+          cam: { x: 3.2, y: 2.7, z: 8.6 },
+          target: { x: 3.2, y: 0.9, z: 6.2 }
+        }
+      };
+
+      /* ---------------- DATA: 3D OBJECTS ---------------- */
+      const OBJECT_INFO = {
+        tabib_stoli: {
+          name: 'Qadimgi tabib stoli',
+          category: 'Tabiblar xonasi • Mebel',
+          function: 'Bemorlar haqidagi yozuvlarni yuritish, qo‘lyozmalarni o‘qish va kichik tibbiy asboblarni joylashtirish uchun ishlatilgan.',
+          significance: 'O‘rta asr bimaristonlarida birinchi marta bemorlar bo‘yicha yozma kuzatuv daftari va tajriba qaydnomalari shakllantirilgan. Bu esa tabobatning tizimli fanga aylanishiga yordam bergan.'
+        },
+        tabib_ish_joyi: {
+          name: 'Tabibning ish joyi',
+          category: 'Tabiblar xonasi • Ish muhiti',
+          function: 'Yog‘och o‘rindiq, siyohdon, qamish qalam, shamdon va ochiq qo‘lyozmadan iborat asosiy qabul nuqtasi.',
+          significance: 'Tabiblar nafaqat davolovchi, balki olim, kuzatuvchi va shogirdlarga dars beruvchi ustoz sifatida ham jamiyatda katta hurmatga ega bo‘lgan.'
+        },
+        tibbiy_asboblar: {
+          name: 'Tarixiy tibbiy asboblar',
+          category: 'Tabiblar xonasi • Asboblar',
+          function: 'Mis idish, pallasiz tarozi nusxasi, bronza qoshiqcha va qadimgi asboblar to‘plami — o‘lchash, ko‘zdan kechirish va tayyorlashda ishlatilgan.',
+          significance: 'Sharq olimlari va tabiblari (masalan, Az-Zahraviy va Ibn Sino) asboblarni takomillashtirish va aniq o‘lchovlarga rioya qilishga katta e‘tibor qaratganlar.'
+        },
+        bemor_karavoti: {
+          name: 'Bemorlar karavoti',
+          category: 'Bemorlar xonasi • Jihoz',
+          function: 'Bemorlarning tinch dam olishi va tabib kuzatuvida bo‘lishi uchun mo‘ljallangan yog‘och karavot, to‘shak va yopinchiq.',
+          significance: 'Tarixiy bimaristonlarda bemorlar kasallik turiga va jinsiga qarab alohida xonalarga joylashtirilgan, bu yuqumli kasalliklar tarqalishini kamaytirishga qaratilgan dastlabki qadam edi.'
+        },
+        suv_idishlari: {
+          name: 'Suv idishlari (ko‘za va obdasta)',
+          category: 'Tarixiy idishlar • Gigiyena',
+          function: 'Toza ichimlik suvi saqlash, qo‘l yuvish va xona havosini salqin tutish uchun ishlatilgan loy va mis idishlar.',
+          significance: 'Sharq tabobatida tozalik va toza suv muhim o‘rin tutgan. Bimaristonlarda hovli favvorasi va suv idishlari gigiyenani saqlashning muhim qismi bo‘lgan.'
+        },
+        shisha_idishlar: {
+          name: 'Shisha dori idishlari',
+          category: 'Dori tayyorlash xonasi • Idish',
+          function: 'Turli rangdagi kichik shisha flakonlar — suyuq damlama, moy va ekstraktlarni yorug‘likdan himoya qilib saqlash uchun ishlatilgan.',
+          significance: 'O‘rta asrlarda Markaziy Osiyo va Yaqin Sharqda shishasozlik rivojlangani tufayli dorixonada kimyoviy reaksiyaga kirmaydigan toza shisha idishlardan foydalanish kengaygan.'
+        },
+        loy_idishlar: {
+          name: 'Loydan yasalgan idishlar',
+          category: 'Dori tayyorlash xonasi • Kulolchilik',
+          function: 'Quritilgan o‘simliklar, urug‘lar va kukunlarni namlikdan asrab saqlash uchun pishiq loydan yasalgan ko‘zacha va xumchalar.',
+          significance: 'Sopol idishlar havo haroratining keskin o‘zgarishini yumshatib, mahsulotlarni uzoqroq muddat saqlashga yordam bergan.'
+        },
+        dori_idishlari: {
+          name: 'Dori tayyorlash idishlari (hovoncha)',
+          category: 'Dori tayyorlash xonasi • Jarayon',
+          function: 'Bronza hovoncha va dasta yordamida quruq o‘simliklar maydalangan, qozonchada esa tarixiy aralashmalar tayyorlangan.',
+          significance: 'Bu idishlar o‘rta asr dorixonalarining (attorxona) eng mashhur ramzlaridan biri bo‘lib, o‘simliklardan foydalanish tajribasi aynan shu joyda rivojlangan.'
+        },
+        yogoch_javonlar: {
+          name: 'Yog‘och javonlar',
+          category: 'Saqlash tizimi • Jihoz',
+          function: 'Har bir idish, o‘simlik va qo‘lyozmani tartibli, nomma-nom saqlash uchun xizmat qilgan.',
+          significance: 'Tartibli saqlash va alifbo bo‘yicha tasniflash qadimgi dorixona hamda kutubxonalarda ish samaradorligini oshirgan.'
+        },
+        quritish_tokchalari: {
+          name: 'O‘simlik quritiladigan tokchalar',
+          category: 'Dori tayyorlash xonasi • Quritish',
+          function: 'Yig‘ib kelingan yalpiz, moychechak, rayhon kabi o‘simliklar bog‘lam-bog‘lam qilib soyada quritilgan.',
+          significance: 'Qadimgi tabiblar quyosh nuri ba‘zi o‘simliklarning hidini va xususiyatini o‘zgartirishini kuzatib, ularni soyali va shamollatiladigan joyda quritishgan.'
+        },
+        qolyozma_kitoblar: {
+          name: 'Qo‘lyozma tibbiyot kitoblari',
+          category: 'Kutubxona • Meros',
+          function: 'O‘sha davr tabiblarining nazariy va amaliy bilimlari qo‘lda ko‘chirilib, bezakli muqovalarda saqlangan.',
+          significance: 'Abu Ali ibn Sinoning “Tib qonunlari” (1025-yil, 5 jild) asari asrlar davomida ham Sharqda, ham Yevropa universitetlarida asosiy darslik bo‘lib xizmat qilgan.'
+        },
+        favvora: {
+          name: 'Ichki hovli favvorasi',
+          category: 'Ichki hovli • Me‘morchilik',
+          function: 'Hovlidagi havoni salqinlatish, mayin suv tovushi bilan bemorlarga ruhiy osoyishtalik berish.',
+          significance: 'O‘rta asr bimaristonlarida musiqiy terapiya va suv tovushi kabi ruhiy tinchlantirish usullariga ham alohida e‘tibor berilgan.'
+        }
+      };
+
+      /* ---------------- DATA: 7 HISTORICAL TOPICS ---------------- */
+      const HISTORY_TOPICS = [
+        {
+          id: 't1',
+          title: '1. Qadimgi davrlarda tabobat qanday rivojlangan?',
+          html: `
+            <h3>Qadimgi davrlarda tabobat qanday rivojlangan?</h3>
+            <p>Insoniyat paydo bo‘lganidan beri odamlar og‘riq va kasalliklarni yengillashtirish yo‘llarini izlaganlar. Dastlabki davrlarda bu bilimlar kundalik kuzatuv va tabiiy o‘simliklarni sinab ko‘rish orqali avloddan-avlodga og‘zaki o‘tgan.</p>
+            <ul>
+              <li><strong>Qadimgi Misr va Mesopotamiya:</strong> miloddan avvalgi davrlarda sopol lavhalar va papiruslarga kasallik belgilari yozib borilgan.</li>
+              <li><strong>Qadimgi Yunoniston:</strong> Gippokrat va Galen kabi olimlar kasalliklarni sehrgarlik bilan emas, balki tabiat va tana holati bilan bog‘lab tushuntirishga harakat qilgan.</li>
+              <li><strong>Markaziy Osiyo va Sharq:</strong> Ipak yo‘li orqali Hindiston, Xitoy, Yunoniston va Yaqin Sharq bilimlari birlashib, o‘rta asrlarda yanada boyitilgan.</li>
+            </ul>
+            <div class="source-box">Ta‘limiy eslatma: Qadimgi tabobat — zamonaviy ilm-fan taraqqiyotining tarixiy poydevori, lekin u hozirgi klinik tibbiyot bilan tenglashtirilmaydi.</div>
+          `
+        },
+        {
+          id: 't2',
+          title: '2. Sharq tabobatining o‘ziga xos jihatlari',
+          html: `
+            <h3>Sharq tabobatining o‘ziga xos jihatlari</h3>
+            <p>O‘rta asr Sharq tabobati inson salomatligini faqat alohida a‘zo emas, balki butun tana, ovqatlanish, uyqu, iqlim va ruhiy holatning muvozanati sifatida tushungan.</p>
+            <ul>
+              <li><strong>Kuzatuv va yozma qaydnoma:</strong> Bemorning ahvoli kunma-kun qayd etilib, o‘xshash holatlar bilan taqqoslangan.</li>
+              <li><strong>Gigiyena va muhit:</strong> Toza suv, toza havo, quyosh nuri va osoyishta bog‘-hovli muhitiga katta ahamiyat berilgan.</li>
+              <li><strong>O‘simliklar va parhez:</strong> Davolashda avvalo ovqatlanish tartibi va oddiy o‘simliklardan foydalanishga urg‘u berilgan.</li>
+            </ul>
+          `
+        },
+        {
+          id: 't3',
+          title: '3. Tabiblarning jamiyatdagi o‘rni',
+          html: `
+            <h3>Tabiblarning jamiyatdagi o‘rni</h3>
+            <p>Qadimgi va o‘rta asr Sharq jamiyatida tabiblar nafaqat kasallarni ko‘ruvchi kishi, balki keng ma‘lumotli olim (hakim), axloqiy namuna va murabbiy bo‘lganlar.</p>
+            <p>Yirik shaharlardagi shifoxonalarda tajribali tabiblar shogirdlar tayyorlagan. Ular bemorlarni boy yoki kambag‘al deb ajratmasdan ko‘rishga intilgan va tibbiy odob qoidalariga rioya qilganlar.</p>
+          `
+        },
+        {
+          id: 't4',
+          title: '4. Dorivor o‘simliklardan foydalanish tarixi',
+          html: `
+            <h3>Dorivor o‘simliklardan foydalanish tarixi</h3>
+            <p>O‘rta Osiyo hududi tog‘, cho‘l va vodiylarga boy bo‘lgani uchun yalpiz, moychechak, zira, rayhon, na‘matak kabi o‘simliklar qadimdan yaxshi ma‘lum bo‘lgan.</p>
+            <ul>
+              <li>O‘simliklar ma‘lum mavsumda yig‘ilib, soyada quritilgan va sopol yoki shisha idishlarda saqlangan.</li>
+              <li>Attorlar (dorixonachilar) o‘simliklarni aralashtirish va saqlash bo‘yicha alohida kasb egalari hisoblangan.</li>
+            </ul>
+            <div class="source-box">Muhim: Ushbu muzeyda keltirilgan o‘simliklar haqidagi ma‘lumotlar faqat tarixiy manbalarga asoslangan. Zamonaviy davolanish uchun shifokorga murojaat qilinadi.</div>
+          `
+        },
+        {
+          id: 't5',
+          title: '5. Qadimgi tibbiyot kitoblari',
+          html: `
+            <h3>Qadimgi tibbiyot kitoblari</h3>
+            <p>Kitob bosish paydo bo‘lishidan oldin barcha tibbiy bilimlar qo‘lda ko‘chirilib, kutubxonalarda saqlangan. Shifoxonalarning o‘zida ham alohida qo‘lyozmalar xonasi bo‘lgan.</p>
+            <ul>
+              <li><strong>“Tib qonunlari” (Al-Qonun fit-tib):</strong> Abu Ali ibn Sinoning 5 jildli qomusiy asari.</li>
+              <li><strong>“Al-Hoviy”:</strong> Mashhur olim Abu Bakr ar-Roziyning tibbiy tajribalar to‘plami.</li>
+              <li><strong>“At-Tasrif”:</strong> Jarrohlik va tibbiy asboblar tasvirlangan yirik qo‘llanma (az-Zahraviy).</li>
+            </ul>
+          `
+        },
+        {
+          id: 't6',
+          title: '6. Abu Ali ibn Sino va uning o‘rni',
+          html: `
+            <h3>Abu Ali ibn Sino (980–1037)</h3>
+            <p>Buxoro yaqinidagi Afshona qishlog‘ida tug‘ilgan buyuk qomusiy olim Abu Ali ibn Sino jahon tibbiyoti tarixida “Shayxurrais” nomi bilan mashhur. U yoshligidan falsafa, mantiq, matematika va tabobatni chuqur o‘rgangan.</p>
+            <ul>
+              <li><strong>“Tib qonunlari” (1025-yil):</strong> Arab tilida yozilgan 5 jildlik asar bo‘lib, yunon, rim, hind va Sharq tabobatining eng muhim bilimlarini tizimli tartibga solgan.</li>
+              <li><strong>Ta‘siri:</strong> XII asrda lotin tiliga tarjima qilinib, asrlar davomida Yevropa universitetlarida ham asosiy tibbiyot darsligi bo‘lib xizmat qilgan.</li>
+              <li><strong>Yondashuvi:</strong> U kasalliklarning suv va tuproq orqali tarqalishi, puls (tomir urishi)ni kuzatish va kasalliklarning oldini olish haqida muhim fikrlar yozgan.</li>
+            </ul>
+            <div class="source-box">Manba: O‘zbekiston Milliy Ensiklopediyasi va “The Canon of Medicine” (1025) tarixiy ma‘lumotlari.</div>
+          `
+        },
+        {
+          id: 't7',
+          title: '7. O‘rta asrlardagi shifoxonalar (Bimariston)',
+          html: `
+            <h3>O‘rta asrlardagi shifoxonalar — Bimariston</h3>
+            <p>“Bimariston” so‘zi fors tilidan olingan bo‘lib, “bemorlar maskani” degan ma‘noni anglatadi. Ilk shunday muassasalar VIII asr boshlaridan (masalan, 707-yilda Damashqda, 872-yilda Qohirada, 981-yilda Bag‘dodda) shakllangan.</p>
+            <ul>
+              <li><strong>Bepul xizmat:</strong> Ko‘pgina bimaristonlar xayriya jamg‘armalari (<em>vaqf</em>) mablag‘lari hisobidan faoliyat yuritgan va kelganlarga bepul yordam ko‘rsatgan.</li>
+              <li><strong>Bo‘limlarga ajratish:</strong> Ichki kasalliklar, jarrohlik, ko‘z kasalliklari, dorixona, kutubxona va darsxona alohida xonalarda joylashgan.</li>
+              <li><strong>Zamonaviy klinikadan farqi:</strong> Bimaristonlarda laboratoriya tahlillari, rentgen yoki zamonaviy dori vositalari bo‘lmagan; ammo ular bemorlarga g‘amxo‘rlik va tizimli tibbiy muassasa sifatida bugungi shifoxonalarning tarixiy ajdodi sanaladi.</li>
+            </ul>
+          `
+        }
+      ];
+
+      /* ---------------- STATE ---------------- */
+      const state = {
+        activeRoomIdx: 0,
+        dockMode: 'tour', // 'tour' | 'prep'
+        labelsVisible: true,
+        lowFrontWalls: true,
+        selectedMesh: null,
+        hoveredMesh: null,
+        prep: {
+          step: 0, // 0..4
+          playing: false,
+          timer: 0,
+          stepProgress: 0
+        },
+        camAnim: {
+          active: false,
+          t: 0,
+          duration: 1.05,
+          startPos: new THREE.Vector3(),
+          endPos: new THREE.Vector3(),
+          startTarget: new THREE.Vector3(),
+          endTarget: new THREE.Vector3()
+        }
+      };
+
+      const interactables = [];
+      const roomPins = [];
+      let fountainDrops = [];
+      let fountainRings = [];
+      let candleLights = [];
+      let frontWallsGroup = null;
+      let animRefs = {};
+
+      /* ---------------- DOM REFS ---------------- */
+      const container = document.getElementById('scene-container');
+      const loadingScreen = document.getElementById('loading-screen');
+      const progressFill = document.getElementById('progress-fill');
+      const webglError = document.getElementById('webgl-error');
+      const labelsLayer = document.getElementById('labels-layer');
+      const hoverTip = document.getElementById('hover-tip');
+
+      const sideNav = document.getElementById('side-nav');
+      const infoPanel = document.getElementById('info-panel');
+      const infoCategory = document.getElementById('info-category');
+      const infoTitle = document.getElementById('info-title');
+      const infoBody = document.getElementById('info-body');
+
+      const dockStatus = document.getElementById('dock-status');
+      const tourBody = document.getElementById('tour-body');
+      const prepBody = document.getElementById('prep-body');
+      const tourTitle = document.getElementById('tour-title');
+      const tourDesc = document.getElementById('tour-desc');
+      const tourDots = document.getElementById('tour-dots');
+      const prepTitle = document.getElementById('prep-title');
+      const prepDesc = document.getElementById('prep-desc');
+      const prepDots = document.getElementById('prep-dots');
+
+      const historyModal = document.getElementById('history-modal');
+      const historyTopicsEl = document.getElementById('history-topics');
+      const historyContentEl = document.getElementById('history-content');
+
+      function setProgress(pct) {
+        progressFill.style.width = pct + '%';
+      }
+
+      /* ---------------- THREE.JS SETUP ---------------- */
+      if (typeof THREE === 'undefined') {
+        loadingScreen.classList.add('hidden');
+        webglError.style.display = 'flex';
+        return;
+      }
+
+      let scene, camera, renderer, controls;
+      try {
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      } catch (e) {
+        loadingScreen.classList.add('hidden');
+        webglError.style.display = 'flex';
+        return;
+      }
+
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+      container.appendChild(renderer.domElement);
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xdcc8a4);
+      scene.fog = new THREE.Fog(0xdcc8a4, 34, 72);
+
+      camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.2, 160);
+      camera.position.set(0, 18, 27);
+
+      /* ---------------- CONTROLS (WITH FALLBACK) ---------------- */
+      function createFallbackControls(cam, dom) {
+        const target = new THREE.Vector3(0, 1.5, 0);
+        let spherical = new THREE.Spherical().setFromVector3(cam.position.clone().sub(target));
+        let isDragging = false;
+        let lastX = 0, lastY = 0;
+
+        dom.addEventListener('pointerdown', (e) => {
+          isDragging = true;
+          lastX = e.clientX;
+          lastY = e.clientY;
+        });
+        window.addEventListener('pointermove', (e) => {
+          if (!isDragging) return;
+          const dx = e.clientX - lastX;
+          const dy = e.clientY - lastY;
+          lastX = e.clientX;
+          lastY = e.clientY;
+          spherical.theta -= dx * 0.006;
+          spherical.phi = Math.max(0.2, Math.min(Math.PI * 0.47, spherical.phi - dy * 0.006));
+          cam.position.setFromSpherical(spherical).add(target);
+          cam.lookAt(target);
+        });
+        window.addEventListener('pointerup', () => { isDragging = false; });
+        dom.addEventListener('wheel', (e) => {
+          spherical.radius = Math.max(4, Math.min(48, spherical.radius + e.deltaY * 0.02));
+          cam.position.setFromSpherical(spherical).add(target);
+          cam.lookAt(target);
+        }, { passive: true });
+
+        return {
+          target,
+          update() {
+            spherical.setFromVector3(cam.position.clone().sub(target));
+            spherical.phi = Math.max(0.2, Math.min(Math.PI * 0.47, spherical.phi));
+            cam.position.setFromSpherical(spherical).add(target);
+            cam.lookAt(target);
+          }
+        };
+      }
+
+      if (typeof THREE.OrbitControls === 'function') {
+        controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.065;
+        controls.maxPolarAngle = Math.PI * 0.47;
+        controls.minPolarAngle = 0.18;
+        controls.minDistance = 2.8;
+        controls.maxDistance = 48;
+        controls.target.set(0, 1.5, 0);
+        controls.update();
+      } else {
+        controls = createFallbackControls(camera, renderer.domElement);
+      }
+
+      // Cancel camera tween if user manually drags/zooms
+      renderer.domElement.addEventListener('pointerdown', () => {
+        state.camAnim.active = false;
+      });
+      renderer.domElement.addEventListener('wheel', () => {
+        state.camAnim.active = false;
+      }, { passive: true });
+
+      setProgress(25);
+
+      /* ---------------- PROCEDURAL TEXTURES ---------------- */
+      function makeBrickTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#c8aa80';
+        ctx.fillRect(0, 0, 512, 512);
+        const rows = 16, cols = 8;
+        const bh = 512 / rows, bw = 512 / cols;
+        for (let r = 0; r < rows; r++) {
+          const off = (r % 2) * (bw / 2);
+          for (let col = -1; col <= cols; col++) {
+            const shade = 190 + Math.floor(Math.random() * 28);
+            const g = shade - 28;
+            const b = shade - 66;
+            ctx.fillStyle = `rgb(${shade},${g},${b})`;
+            ctx.fillRect(col * bw + off + 2, r * bh + 2, bw - 4, bh - 4);
+          }
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(3, 1.2);
+        return tex;
+      }
+
+      function makeStoneFloorTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#d8c3a0';
+        ctx.fillRect(0, 0, 512, 512);
+        const step = 64;
+        for (let y = 0; y < 512; y += step) {
+          for (let x = 0; x < 512; x += step) {
+            const v = 205 + Math.floor(Math.random() * 24);
+            ctx.fillStyle = `rgb(${v},${v - 20},${v - 50})`;
+            ctx.fillRect(x + 2, y + 2, step - 4, step - 4);
+          }
+        }
+        ctx.strokeStyle = 'rgba(120,90,56,0.28)';
+        ctx.lineWidth = 2;
+        for (let i = 0; i <= 512; i += step) {
+          ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(6, 5);
+        return tex;
+      }
+
+      function makeWoodTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#6c4427';
+        ctx.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 64; i++) {
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(42,24,12,0.16)' : 'rgba(145,98,58,0.14)';
+          ctx.fillRect(0, i * 4, 256, 2);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      function makeCarpetTexture(baseColor, accentColor) {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 384;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = baseColor;
+        ctx.fillRect(0, 0, 512, 384);
+        ctx.strokeStyle = '#c89b3c';
+        ctx.lineWidth = 14;
+        ctx.strokeRect(20, 20, 472, 344);
+        ctx.strokeStyle = accentColor;
+        ctx.lineWidth = 6;
+        ctx.strokeRect(42, 42, 428, 300);
+        // Center diamond medallion
+        ctx.fillStyle = '#c89b3c';
+        ctx.beginPath();
+        ctx.moveTo(256, 98);
+        ctx.lineTo(350, 192);
+        ctx.lineTo(256, 286);
+        ctx.lineTo(162, 192);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = baseColor;
+        ctx.beginPath();
+        ctx.moveTo(256, 126);
+        ctx.lineTo(318, 192);
+        ctx.lineTo(256, 258);
+        ctx.lineTo(194, 192);
+        ctx.closePath();
+        ctx.fill();
+        return new THREE.CanvasTexture(c);
+      }
+
+      function makeManuscriptTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 180;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#f3e5c0';
+        ctx.fillRect(0, 0, 256, 180);
+        ctx.strokeStyle = '#b4872c';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(8, 8, 112, 164);
+        ctx.strokeRect(136, 8, 112, 164);
+        ctx.fillStyle = '#4a3222';
+        for (let y = 26; y < 156; y += 10) {
+          ctx.fillRect(20, y, 88 - (y % 20 === 0 ? 18 : 0), 2.5);
+          ctx.fillRect(148, y, 86 - (y % 30 === 0 ? 22 : 0), 2.5);
+        }
+        return new THREE.CanvasTexture(c);
+      }
+
+      const brickTex = makeBrickTexture();
+      const stoneFloorTex = makeStoneFloorTexture();
+      const woodTex = makeWoodTexture();
+      const carpetGreenTex = makeCarpetTexture('#1b5244', '#8e2d2d');
+      const carpetBurgTex = makeCarpetTexture('#6f2822', '#1f5c4d');
+      const manuscriptTex = makeManuscriptTexture();
+
+      /* ---------------- SHARED MATERIALS ---------------- */
+      const mats = {
+        brick: new THREE.MeshStandardMaterial({ map: brickTex, roughness: 0.88, metalness: 0.02 }),
+        stoneFloor: new THREE.MeshStandardMaterial({ map: stoneFloorTex, roughness: 0.85, metalness: 0.03 }),
+        sandGround: new THREE.MeshStandardMaterial({ color: 0xcab087, roughness: 0.96 }),
+        wood: new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.72, metalness: 0.05 }),
+        woodDark: new THREE.MeshStandardMaterial({ color: 0x3f2718, roughness: 0.7 }),
+        gold: new THREE.MeshStandardMaterial({ color: 0xd4a43f, roughness: 0.28, metalness: 0.82 }),
+        copper: new THREE.MeshStandardMaterial({ color: 0xb9763c, roughness: 0.34, metalness: 0.78 }),
+        turquoise: new THREE.MeshStandardMaterial({ color: 0x1e8a7d, roughness: 0.28, metalness: 0.22 }),
+        clay: new THREE.MeshStandardMaterial({ color: 0xb96c45, roughness: 0.84 }),
+        creamWall: new THREE.MeshStandardMaterial({ color: 0xead8ba, roughness: 0.88 }),
+        water: new THREE.MeshStandardMaterial({ color: 0x2da6a4, roughness: 0.14, metalness: 0.15, transparent: true, opacity: 0.84 }),
+        fabricCream: new THREE.MeshStandardMaterial({ color: 0xf1e7d2, roughness: 0.92 }),
+        fabricGreen: new THREE.MeshStandardMaterial({ color: 0x246854, roughness: 0.88 }),
+        fabricBurg: new THREE.MeshStandardMaterial({ color: 0x7b3329, roughness: 0.88 }),
+        glassGreen: new THREE.MeshPhysicalMaterial({ color: 0x3fa37a, roughness: 0.12, transmission: 0.45, transparent: true, opacity: 0.78 }),
+        glassAmber: new THREE.MeshPhysicalMaterial({ color: 0xd48a2c, roughness: 0.12, transmission: 0.45, transparent: true, opacity: 0.82 }),
+        glassBlue: new THREE.MeshPhysicalMaterial({ color: 0x3a84a8, roughness: 0.12, transmission: 0.45, transparent: true, opacity: 0.78 })
+      };
+
+      /* ---------------- LIGHTING ---------------- */
+      const hemi = new THREE.HemisphereLight(0xfff1d6, 0x6f5336, 0.72);
+      scene.add(hemi);
+
+      const sun = new THREE.DirectionalLight(0xffe7bf, 1.35);
+      sun.position.set(16, 26, 18);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048);
+      sun.shadow.camera.near = 2;
+      sun.shadow.camera.far = 70;
+      const d = 19;
+      sun.shadow.camera.left = -d;
+      sun.shadow.camera.right = d;
+      sun.shadow.camera.top = d;
+      sun.shadow.camera.bottom = -d;
+      sun.shadow.bias = -0.0006;
+      scene.add(sun);
+
+      const fill = new THREE.DirectionalLight(0xa3c8d4, 0.32);
+      fill.position.set(-18, 12, -16);
+      scene.add(fill);
+
+      function addCandleLight(x, y, z, intensity = 0.8, dist = 8) {
+        const pl = new THREE.PointLight(0xffb454, intensity, dist, 2);
+        pl.position.set(x, y, z);
+        scene.add(pl);
+        candleLights.push({ light: pl, base: intensity, phase: Math.random() * Math.PI * 2 });
+      }
+
+      /* ---------------- HELPER: REGISTER INTERACTABLE ---------------- */
+      function registerInteractable(obj, info) {
+        obj.userData.info = info;
+        obj.traverse((child) => {
+          if (child.isMesh) {
+            child.castShadow = true;
+            child.receiveShadow = true;
+            child.userData.info = info;
+            interactables.push(child);
+          }
+        });
+      }
+
+      function addBox(w, h, d, mat, x, y, z, parent = scene) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        m.position.set(x, y, z);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        parent.add(m);
+        return m;
+      }
+
+      /* ---------------- GROUND & ARCHITECTURE ---------------- */
+      // Surrounding desert / courtyard ground
+      const ground = new THREE.Mesh(new THREE.CircleGeometry(58, 48), mats.sandGround);
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.y = -0.08;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      // Main complex floor platform
+      const mainFloor = addBox(25.2, 0.36, 20.6, mats.stoneFloor, 0, -0.02, 0);
+      mainFloor.castShadow = false;
+
+      // Perimeter & Interior Walls (Open cutaway view for easy exploration)
+      const wallH = 4.2;
+      const wallT = 0.6;
+
+      // Back wall (North - Library)
+      addBox(25.2, wallH, wallT, mats.brick, 0, wallH / 2, -10.0);
+      // Decorative cornice on north wall
+      addBox(25.6, 0.35, 0.85, mats.gold, 0, wallH + 0.15, -10.0);
+
+      // West wall (Physician & Ward)
+      addBox(wallT, wallH, 20.6, mats.brick, -12.3, wallH / 2, 0);
+      addBox(0.85, 0.35, 21.0, mats.gold, -12.3, wallH + 0.15, 0);
+
+      // East wall (Apothecary)
+      addBox(wallT, wallH, 20.6, mats.brick, 12.3, wallH / 2, 0);
+      addBox(0.85, 0.35, 21.0, mats.gold, 12.3, wallH + 0.15, 0);
+
+      // Divider walls separating wings
+      addBox(0.45, 3.6, 11.2, mats.creamWall, -5.8, 1.8, -0.8); // West inner wall
+      // Doorway gaps left open so camera and user clearly see inside!
+      addBox(5.8, 3.2, 0.4, mats.creamWall, -9.0, 1.6, 0.8); // Between physician & ward
+
+      addBox(0.45, 3.6, 7.6, mats.creamWall, 5.8, 1.8, -3.5); // East inner wall (apothecary)
+      addBox(12.2, 3.4, 0.42, mats.creamWall, 0, 1.7, -5.2); // North library divider (low arch look)
+
+      // Turquoise Domes & Ornamental Corner Towers
+      function addDome(x, y, z, radius = 1.65) {
+        const g = new THREE.Group();
+        const drum = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.92, radius * 0.96, 0.9, 20), mats.brick);
+        drum.position.y = 0.45;
+        drum.castShadow = true;
+        g.add(drum);
+        const dome = new THREE.Mesh(
+          new THREE.SphereGeometry(radius, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.56),
+          mats.turquoise
+        );
+        dome.position.y = 0.85;
+        dome.castShadow = true;
+        g.add(dome);
+        const finial = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.8, 10), mats.gold);
+        finial.position.y = 0.85 + radius + 0.25;
+        g.add(finial);
+        g.position.set(x, y, z);
+        scene.add(g);
+      }
+
+      addDome(-9.2, wallH, -8.2, 1.6);
+      addDome(9.2, wallH, -8.2, 1.6);
+      addDome(0, wallH + 0.2, -9.4, 2.2);
+
+      // Front walls group (toggled lower/higher so user can inspect entrance vs interior)
+      frontWallsGroup = new THREE.Group();
+      scene.add(frontWallsGroup);
+      // South left & right low/full walls
+      addBox(8.6, 3.6, wallT, mats.brick, -8.2, 1.8, 10.0, frontWallsGroup);
+      addBox(8.6, 3.6, wallT, mats.brick, 8.2, 1.8, 10.0, frontWallsGroup);
+
+      // Entrance Peshtoq (Grand Eastern Arch Portal)
+      const portal = new THREE.Group();
+      addBox(1.4, 5.8, 1.2, mats.brick, -2.9, 2.9, 10.0, portal);
+      addBox(1.4, 5.8, 1.2, mats.brick, 2.9, 2.9, 10.0, portal);
+      addBox(7.2, 1.5, 1.35, mats.brick, 0, 5.6, 10.0, portal);
+      // Turquoise inlay border on peshtoq
+      addBox(5.6, 0.35, 1.42, mats.turquoise, 0, 4.95, 10.0, portal);
+      addBox(7.4, 0.28, 1.5, mats.gold, 0, 6.38, 10.0, portal);
+      // Wooden carved double doors swung open
+      const leftDoor = addBox(1.25, 3.2, 0.16, mats.wood, -2.1, 1.6, 9.2, portal);
+      leftDoor.rotation.y = 0.72;
+      const rightDoor = addBox(1.25, 3.2, 0.16, mats.wood, 2.1, 1.6, 9.2, portal);
+      rightDoor.rotation.y = -0.72;
+      frontWallsGroup.add(portal);
+
+      // Default lower front walls so courtyard/herbs are unobstructed on load
+      frontWallsGroup.scale.y = 0.38;
+      frontWallsGroup.position.y = 0;
+
+      // Ayvon Wooden Columns in Courtyard
+      function addPillar(x, z, h = 3.5) {
+        const g = new THREE.Group();
+        const base = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.32, 0.55), mats.creamWall);
+        base.position.y = 0.16;
+        g.add(base);
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, h, 10), mats.wood);
+        shaft.position.y = 0.32 + h / 2;
+        shaft.castShadow = true;
+        g.add(shaft);
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.28, 0.52), mats.gold);
+        cap.position.y = 0.32 + h + 0.1;
+        g.add(cap);
+        g.position.set(x, 0.16, z);
+        scene.add(g);
+      }
+      addPillar(-3.8, -4.2);
+      addPillar(3.8, -4.2);
+      addPillar(-4.8, 0.4);
+      addPillar(4.8, 0.4);
+
+      setProgress(48);
+
+      /* ---------------- CENTRAL COURTYARD FOUNTAIN & TREES ---------------- */
+      const fountain = new THREE.Group();
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.5, 0.55, 8), mats.creamWall);
+      rim.position.y = 0.28;
+      rim.castShadow = true;
+      rim.receiveShadow = true;
+      fountain.add(rim);
+
+      const basinWater = new THREE.Mesh(new THREE.CylinderGeometry(1.95, 1.95, 0.12, 8), mats.water);
+      basinWater.position.y = 0.52;
+      fountain.add(basinWater);
+
+      const spoutPed = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.4, 1.05, 8), mats.turquoise);
+      spoutPed.position.y = 0.9;
+      fountain.add(spoutPed);
+
+      const spoutTop = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), mats.gold);
+      spoutTop.position.y = 1.48;
+      fountain.add(spoutTop);
+
+      // Animated water droplets
+      const dropGeo = new THREE.SphereGeometry(0.06, 6, 6);
+      const dropMat = new THREE.MeshBasicMaterial({ color: 0xb7f2f2, transparent: true, opacity: 0.85 });
+      for (let i = 0; i < 20; i++) {
+        const drop = new THREE.Mesh(dropGeo, dropMat);
+        const angle = (i / 20) * Math.PI * 2;
+        const speed = 0.7 + Math.random() * 0.5;
+        drop.userData = { angle, phase: Math.random(), speed };
+        fountain.add(drop);
+        fountainDrops.push(drop);
+      }
+
+      // Ripple rings
+      for (let i = 0; i < 2; i++) {
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(0.35, 0.46, 24),
+          new THREE.MeshBasicMaterial({ color: 0xdffcfc, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.59;
+        ring.userData = { phase: i * 0.5 };
+        fountain.add(ring);
+        fountainRings.push(ring);
+      }
+
+      fountain.position.set(0, 0.16, 0.6);
+      scene.add(fountain);
+      registerInteractable(fountain, OBJECT_INFO.favvora);
+
+      // Stylized Courtyard Cypress / Plane Trees (3D geometry)
+      function addTree(x, z, scale = 1) {
+        const g = new THREE.Group();
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 2.2, 8), mats.woodDark);
+        trunk.position.y = 1.1;
+        trunk.castShadow = true;
+        g.add(trunk);
+
+        const foliageMat = new THREE.MeshStandardMaterial({ color: 0x2d6b47, roughness: 0.82 });
+        const foliageMat2 = new THREE.MeshStandardMaterial({ color: 0x3b8456, roughness: 0.82 });
+        const c1 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.15, 0), foliageMat);
+        c1.position.set(0, 2.8, 0);
+        c1.castShadow = true;
+        g.add(c1);
+        const c2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.82, 0), foliageMat2);
+        c2.position.set(0.45, 3.2, 0.25);
+        g.add(c2);
+        const c3 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.75, 0), foliageMat2);
+        c3.position.set(-0.42, 2.6, -0.3);
+        g.add(c3);
+
+        g.scale.setScalar(scale);
+        g.position.set(x, 0.16, z);
+        scene.add(g);
+      }
+      addTree(-3.8, 3.6, 0.92);
+      addTree(3.8, 3.6, 0.88);
+      addTree(-14.6, 9.2, 1.15);
+      addTree(14.8, 9.0, 1.1);
+      addTree(-15.0, -7.2, 1.25);
+      addTree(15.0, -7.5, 1.2);
+
+      // Helper: Clay Jar / Jug
+      function createWaterJar(x, y, z, mat = mats.clay, scale = 1) {
+        const g = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10), mat);
+        body.scale.set(1, 1.25, 1);
+        body.position.y = 0.34;
+        g.add(body);
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 0.24, 10), mat);
+        neck.position.y = 0.68;
+        g.add(neck);
+        const lip = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.025, 8, 14), mats.gold);
+        lip.rotation.x = Math.PI / 2;
+        lip.position.y = 0.8;
+        g.add(lip);
+        g.scale.setScalar(scale);
+        g.position.set(x, y, z);
+        return g;
+      }
+
+      /* ---------------- ROOM 1: PHYSICIAN'S ROOM (West-North) ---------------- */
+      // Carpet
+      const physCarpet = new THREE.Mesh(
+        new THREE.PlaneGeometry(4.6, 3.8),
+        new THREE.MeshStandardMaterial({ map: carpetGreenTex, roughness: 0.95 })
+      );
+      physCarpet.rotation.x = -Math.PI / 2;
+      physCarpet.position.set(-9.1, 0.18, -3.1);
+      physCarpet.receiveShadow = true;
+      scene.add(physCarpet);
+
+      // 1. Physician Desk (Qadimgi tabib stoli)
+      const deskGroup = new THREE.Group();
+      addBox(2.4, 0.12, 1.25, mats.wood, 0, 0.86, 0, deskGroup);
+      addBox(0.16, 0.82, 0.16, mats.woodDark, -1.04, 0.41, -0.48, deskGroup);
+      addBox(0.16, 0.82, 0.16, mats.woodDark, 1.04, 0.41, -0.48, deskGroup);
+      addBox(0.16, 0.82, 0.16, mats.woodDark, -1.04, 0.41, 0.48, deskGroup);
+      addBox(0.16, 0.82, 0.16, mats.woodDark, 1.04, 0.41, 0.48, deskGroup);
+      deskGroup.position.set(-9.1, 0.16, -2.9);
+      scene.add(deskGroup);
+      registerInteractable(deskGroup, OBJECT_INFO.tabib_stoli);
+
+      // 12. Physician's Workplace (Chair, open manuscript, inkwell, candle)
+      const workplace = new THREE.Group();
+      // Carved stool/chair
+      addBox(0.75, 0.1, 0.72, mats.wood, 0, 0.52, -1.05, workplace);
+      addBox(0.75, 0.78, 0.1, mats.woodDark, 0, 0.9, -1.36, workplace);
+      addBox(0.1, 0.5, 0.1, mats.woodDark, -0.3, 0.25, -1.3, workplace);
+      addBox(0.1, 0.5, 0.1, mats.woodDark, 0.3, 0.25, -1.3, workplace);
+      addBox(0.1, 0.5, 0.1, mats.woodDark, -0.3, 0.25, -0.78, workplace);
+      addBox(0.1, 0.5, 0.1, mats.woodDark, 0.3, 0.25, -0.78, workplace);
+      // Open manuscript book on desk
+      const openBook = new THREE.Mesh(
+        new THREE.BoxGeometry(0.68, 0.05, 0.46),
+        new THREE.MeshStandardMaterial({ map: manuscriptTex, roughness: 0.85 })
+      );
+      openBook.position.set(-0.2, 0.95, 0);
+      workplace.add(openBook);
+      // Inkwell & reed pen
+      const ink = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.1, 8), mats.copper);
+      ink.position.set(0.35, 0.96, -0.18);
+      workplace.add(ink);
+      const pen = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.36, 6), mats.gold);
+      pen.position.set(0.4, 1.08, -0.18);
+      pen.rotation.z = -0.32;
+      workplace.add(pen);
+      // Brass oil lamp / candle
+      const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 0.24, 10), mats.gold);
+      lamp.position.set(-0.82, 1.04, -0.25);
+      workplace.add(lamp);
+      const flame = new THREE.Mesh(
+        new THREE.SphereGeometry(0.055, 8, 8),
+        new THREE.MeshBasicMaterial({ color: 0xffc857 })
+      );
+      flame.position.set(-0.82, 1.2, -0.25);
+      workplace.add(flame);
+
+      workplace.position.set(-9.1, 0.16, -2.9);
+      scene.add(workplace);
+      registerInteractable(workplace, OBJECT_INFO.tabib_ish_joyi);
+      addCandleLight(-9.9, 1.5, -3.15, 0.9, 8);
+
+      // 5. Historical Medical Instruments (balance scale, brass bowl, trays)
+      const toolsGroup = new THREE.Group();
+      addBox(0.85, 0.04, 0.45, mats.copper, 0, 0.94, 0, toolsGroup);
+      // Balance scale
+      const scalePost = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.48, 8), mats.gold);
+      scalePost.position.set(0.18, 1.18, 0);
+      toolsGroup.add(scalePost);
+      const scaleBar = addBox(0.46, 0.025, 0.025, mats.gold, 0.18, 1.4, 0, toolsGroup);
+      const panL = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.06, 0.03, 12), mats.copper);
+      panL.position.set(-0.04, 1.2, 0);
+      toolsGroup.add(panL);
+      const panR = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.06, 0.03, 12), mats.copper);
+      panR.position.set(0.4, 1.2, 0);
+      toolsGroup.add(panR);
+      // Small brass cup & tweezers proxy
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.06, 0.14, 10), mats.gold);
+      cup.position.set(-0.24, 1.03, 0.05);
+      toolsGroup.add(cup);
+      toolsGroup.position.set(-8.55, 0.16, -2.6);
+      scene.add(toolsGroup);
+      registerInteractable(toolsGroup, OBJECT_INFO.tibbiy_asboblar);
+
+      // Side shelf with scrolls in Physician's room
+      const physShelf = new THREE.Group();
+      addBox(1.8, 2.2, 0.52, mats.woodDark, 0, 1.1, 0, physShelf);
+      for (let i = 0; i < 4; i++) {
+        addBox(1.64, 0.08, 0.48, mats.wood, 0, 0.35 + i * 0.55, 0.02, physShelf);
+      }
+      physShelf.position.set(-11.4, 0.16, -3.6);
+      physShelf.rotation.y = Math.PI / 2;
+      scene.add(physShelf);
+      registerInteractable(physShelf, OBJECT_INFO.yogoch_javonlar);
+
+      /* ---------------- ROOM 2: PATIENT WARD (West-South) ---------------- */
+      const wardCarpet = new THREE.Mesh(
+        new THREE.PlaneGeometry(5.2, 5.2),
+        new THREE.MeshStandardMaterial({ map: carpetBurgTex, roughness: 0.95 })
+      );
+      wardCarpet.rotation.x = -Math.PI / 2;
+      wardCarpet.position.set(-9.1, 0.18, 4.6);
+      wardCarpet.receiveShadow = true;
+      scene.add(wardCarpet);
+
+      // 8. Patient Beds (3 wooden beds with blankets & pillows)
+      function createBed(x, z, blanketMat) {
+        const g = new THREE.Group();
+        addBox(2.2, 0.18, 1.08, mats.wood, 0, 0.42, 0, g);
+        addBox(0.14, 0.92, 1.12, mats.woodDark, -1.08, 0.46, 0, g);
+        addBox(0.14, 0.65, 1.12, mats.woodDark, 1.08, 0.32, 0, g);
+        addBox(1.98, 0.18, 0.94, mats.fabricCream, 0, 0.56, 0, g);
+        addBox(1.25, 0.21, 0.96, blanketMat, 0.35, 0.59, 0, g);
+        addBox(0.38, 0.14, 0.62, mats.fabricCream, -0.76, 0.69, 0, g);
+        g.position.set(x, 0.16, z);
+        scene.add(g);
+        registerInteractable(g, OBJECT_INFO.bemor_karavoti);
+      }
+      createBed(-10.1, 2.7, mats.fabricGreen);
+      createBed(-10.1, 4.8, mats.fabricBurg);
+      createBed(-10.1, 6.9, mats.fabricGreen);
+
+      // 11. Water Containers in Ward
+      const wardJars = new THREE.Group();
+      wardJars.add(createWaterJar(0, 0, 0, mats.clay, 1.0));
+      wardJars.add(createWaterJar(0.58, 0, 0.2, mats.copper, 0.78));
+      wardJars.position.set(-7.4, 0.16, 4.2);
+      scene.add(wardJars);
+      registerInteractable(wardJars, OBJECT_INFO.suv_idishlari);
+
+      /* ---------------- ROOM 3: APOTHECARY / DORI TAYYORLASH (East wing) ---------------- */
+      const apothTable = new THREE.Group();
+      addBox(1.6, 0.14, 3.6, mats.wood, 0, 0.9, 0, apothTable);
+      addBox(0.16, 0.88, 0.16, mats.woodDark, -0.64, 0.44, -1.6, apothTable);
+      addBox(0.16, 0.88, 0.16, mats.woodDark, 0.64, 0.44, -1.6, apothTable);
+      addBox(0.16, 0.88, 0.16, mats.woodDark, -0.64, 0.44, 1.6, apothTable);
+      addBox(0.16, 0.88, 0.16, mats.woodDark, 0.64, 0.44, 1.6, apothTable);
+      apothTable.position.set(8.6, 0.16, -2.8);
+      scene.add(apothTable);
+      registerInteractable(apothTable, OBJECT_INFO.dori_idishlari);
+
+      addCandleLight(8.6, 2.2, -2.8, 0.95, 9);
+
+      // 3. Glass Medicine Bottles on table & shelf
+      const glassGroup = new THREE.Group();
+      const glassMats = [mats.glassGreen, mats.glassAmber, mats.glassBlue];
+      for (let i = 0; i < 6; i++) {
+        const gm = glassMats[i % 3];
+        const bottle = new THREE.Group();
+        const b = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.28, 12), gm);
+        b.position.y = 0.14;
+        bottle.add(b);
+        const n = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.12, 10), gm);
+        n.position.y = 0.34;
+        bottle.add(n);
+        const cork = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.06, 8), mats.woodDark);
+        cork.position.y = 0.42;
+        bottle.add(cork);
+        bottle.position.set((i % 2) * 0.34 - 0.17, 0, Math.floor(i / 2) * 0.32 - 0.32);
+        glassGroup.add(bottle);
+      }
+      glassGroup.position.set(8.4, 1.13, -3.9);
+      scene.add(glassGroup);
+      registerInteractable(glassGroup, OBJECT_INFO.shisha_idishlar);
+
+      // 4. Clay Jars in Apothecary
+      const clayGroup = new THREE.Group();
+      clayGroup.add(createWaterJar(0, 0, 0, mats.clay, 0.95));
+      clayGroup.add(createWaterJar(0.65, 0, -0.35, mats.clay, 0.72));
+      clayGroup.add(createWaterJar(-0.2, 0, 0.65, mats.clay, 0.85));
+      clayGroup.position.set(10.6, 0.16, 0.2);
+      scene.add(clayGroup);
+      registerInteractable(clayGroup, OBJECT_INFO.loy_idishlar);
+
+      // 7. Wooden Shelves in Apothecary (East wall)
+      const apothShelf = new THREE.Group();
+      addBox(0.55, 2.8, 4.4, mats.woodDark, 0, 1.4, 0, apothShelf);
+      for (let r = 0; r < 4; r++) {
+        const y = 0.42 + r * 0.66;
+        addBox(0.52, 0.08, 4.2, mats.wood, -0.05, y, 0, apothShelf);
+        for (let c = 0; c < 6; c++) {
+          const z = -1.6 + c * 0.64;
+          const m = (r + c) % 2 === 0 ? mats.clay : glassMats[(r + c) % 3];
+          const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.28, 10), m);
+          jar.position.set(-0.08, y + 0.18, z);
+          apothShelf.add(jar);
+        }
+      }
+      apothShelf.position.set(11.4, 0.16, -2.8);
+      scene.add(apothShelf);
+      registerInteractable(apothShelf, OBJECT_INFO.yogoch_javonlar);
+
+      // 10. Herb Drying Racks (Dorivor o'simliklar quritiladigan tokchalar)
+      const rackGroup = new THREE.Group();
+      addBox(0.12, 2.3, 0.12, mats.woodDark, -1.0, 1.15, 0, rackGroup);
+      addBox(0.12, 2.3, 0.12, mats.woodDark, 1.0, 1.15, 0, rackGroup);
+      addBox(2.2, 0.08, 0.08, mats.wood, 0, 2.15, 0, rackGroup);
+      addBox(2.2, 0.08, 0.08, mats.wood, 0, 1.45, 0, rackGroup);
+      const driedColors = [0x4c7c48, 0x6b8f54, 0x87994c, 0x5c6f3e, 0x7a6a38];
+      for (let i = 0; i < 5; i++) {
+        const bx = -0.72 + i * 0.36;
+        const bundle = new THREE.Mesh(
+          new THREE.ConeGeometry(0.12, 0.42, 7),
+          new THREE.MeshStandardMaterial({ color: driedColors[i], roughness: 0.9 })
+        );
+        bundle.rotation.x = Math.PI;
+        bundle.position.set(bx, 1.9, 0);
+        rackGroup.add(bundle);
+
+        const bundle2 = bundle.clone();
+        bundle2.position.set(bx, 1.2, 0);
+        rackGroup.add(bundle2);
+      }
+      rackGroup.position.set(8.6, 0.16, 1.6);
+      scene.add(rackGroup);
+      registerInteractable(rackGroup, OBJECT_INFO.quritish_tokchalari);
+
+      // 9. Animated Preparation Apparatus (Mortar, Pestle, Herb Bunch, Pouring Jug, Final Flask)
+      const prepStation = new THREE.Group();
+      // Mortar (Hovoncha)
+      const mortar = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.17, 0.28, 14), mats.copper);
+      mortar.position.set(0, 0.14, 0);
+      prepStation.add(mortar);
+      const mortarInner = new THREE.Mesh(
+        new THREE.CircleGeometry(0.2, 14),
+        new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.9 })
+      );
+      mortarInner.rotation.x = -Math.PI / 2;
+      mortarInner.position.set(0, 0.285, 0);
+      prepStation.add(mortarInner);
+
+      // Pestle (Dasta)
+      const pestle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.055, 0.48, 10), mats.gold);
+      pestle.position.set(0.08, 0.44, 0);
+      pestle.rotation.z = -0.35;
+      prepStation.add(pestle);
+
+      // Animated Herb Bunch
+      const animHerb = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(0.14, 0),
+        new THREE.MeshStandardMaterial({ color: 0x3e9b5c, roughness: 0.85 })
+      );
+      animHerb.position.set(-0.55, 0.14, 0.65);
+      prepStation.add(animHerb);
+
+      // Animated Water Jug for mixing
+      const animJug = createWaterJar(0.55, 0, -0.55, mats.copper, 0.55);
+      prepStation.add(animJug);
+
+      // Powder/liquid inside mortar
+      const mixMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18, 0.18, 0.08, 12),
+        new THREE.MeshStandardMaterial({ color: 0x4ca66b, roughness: 0.5 })
+      );
+      mixMesh.position.set(0, 0.25, 0);
+      mixMesh.visible = false;
+      prepStation.add(mixMesh);
+
+      // Target Final Flask
+      const finalFlask = new THREE.Group();
+      const ffBody = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.3, 12), mats.glassGreen);
+      ffBody.position.y = 0.15;
+      finalFlask.add(ffBody);
+      const ffLiquid = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.095, 0.11, 0.18, 12),
+        new THREE.MeshStandardMaterial({ color: 0x2b9f68, roughness: 0.25, transparent: true, opacity: 0.9 })
+      );
+      ffLiquid.position.y = 0.11;
+      ffLiquid.scale.y = 0.05;
+      finalFlask.add(ffLiquid);
+      finalFlask.position.set(-0.45, 0, -0.65);
+      prepStation.add(finalFlask);
+
+      prepStation.position.set(8.6, 1.13, -2.5);
+      scene.add(prepStation);
+      registerInteractable(prepStation, OBJECT_INFO.dori_idishlari);
+
+      animRefs = { pestle, animHerb, animJug, mixMesh, finalFlask, ffLiquid };
+
+      /* ---------------- ROOM 4: MEDICINAL HERBS CORNER (South Courtyard) ---------------- */
+      const herbKeys = ['yalpiz', 'moychechak', 'zira', 'rayhon', 'aloe', 'namatak'];
+
+      function buildHerbModel(key) {
+        const g = new THREE.Group();
+        // Terracotta pot
+        const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.32, 0.55, 12), mats.clay);
+        pot.position.y = 0.275;
+        g.add(pot);
+        const soil = new THREE.Mesh(
+          new THREE.CircleGeometry(0.38, 12),
+          new THREE.MeshStandardMaterial({ color: 0x473120, roughness: 0.96 })
+        );
+        soil.rotation.x = -Math.PI / 2;
+        soil.position.y = 0.555;
+        g.add(soil);
+
+        if (key === 'yalpiz') {
+          const mat = new THREE.MeshStandardMaterial({ color: 0x2e8f57, roughness: 0.72 });
+          for (let i = 0; i < 8; i++) {
+            const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), mat);
+            leaf.scale.set(1.2, 0.35, 0.8);
+            const a = (i / 8) * Math.PI * 2;
+            leaf.position.set(Math.cos(a) * 0.18, 0.72 + (i % 3) * 0.12, Math.sin(a) * 0.18);
+            leaf.rotation.set(0.25, a, 0.2);
+            g.add(leaf);
+          }
+        } else if (key === 'moychechak') {
+          const stemMat = new THREE.MeshStandardMaterial({ color: 0x4b8f43 });
+          const petalMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 });
+          const centerMat = new THREE.MeshStandardMaterial({ color: 0xf2c12e, roughness: 0.7 });
+          for (let i = 0; i < 5; i++) {
+            const a = (i / 5) * Math.PI * 2;
+            const r = 0.16;
+            const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.018, 0.45, 5), stemMat);
+            stem.position.set(Math.cos(a) * r, 0.76, Math.sin(a) * r);
+            g.add(stem);
+            const head = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.03, 10), petalMat);
+            head.position.set(Math.cos(a) * r, 1.0, Math.sin(a) * r);
+            g.add(head);
+            const core = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), centerMat);
+            core.position.set(Math.cos(a) * r, 1.03, Math.sin(a) * r);
+            g.add(core);
+          }
+        } else if (key === 'zira') {
+          const mat = new THREE.MeshStandardMaterial({ color: 0x5c8b3f });
+          const seedMat = new THREE.MeshStandardMaterial({ color: 0xc2b26e });
+          for (let i = 0; i < 6; i++) {
+            const a = (i / 6) * Math.PI * 2;
+            const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.018, 0.58, 5), mat);
+            stalk.position.set(Math.cos(a) * 0.14, 0.82, Math.sin(a) * 0.14);
+            stalk.rotation.z = Math.cos(a) * 0.18;
+            g.add(stalk);
+            const umbel = new THREE.Mesh(new THREE.SphereGeometry(0.075, 7, 5), seedMat);
+            umbel.scale.set(1.2, 0.5, 1.2);
+            umbel.position.set(Math.cos(a) * 0.19, 1.12, Math.sin(a) * 0.19);
+            g.add(umbel);
+          }
+        } else if (key === 'rayhon') {
+          const mat = new THREE.MeshStandardMaterial({ color: 0x5a2b56, roughness: 0.72 });
+          const mat2 = new THREE.MeshStandardMaterial({ color: 0x2f7d47, roughness: 0.72 });
+          for (let i = 0; i < 9; i++) {
+            const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), i % 2 === 0 ? mat : mat2);
+            leaf.scale.set(1.0, 0.42, 0.9);
+            const a = (i / 9) * Math.PI * 2;
+            leaf.position.set(Math.cos(a) * 0.16, 0.7 + (i % 3) * 0.14, Math.sin(a) * 0.16);
+            g.add(leaf);
+          }
+        } else if (key === 'aloe') {
+          const mat = new THREE.MeshStandardMaterial({ color: 0x4b946a, roughness: 0.58 });
+          for (let i = 0; i < 7; i++) {
+            const a = (i / 7) * Math.PI * 2;
+            const blade = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.62, 6), mat);
+            blade.position.set(Math.cos(a) * 0.12, 0.82, Math.sin(a) * 0.12);
+            blade.rotation.set(Math.sin(a) * 0.48, 0, -Math.cos(a) * 0.48);
+            g.add(blade);
+          }
+        } else if (key === 'namatak') {
+          const branchMat = new THREE.MeshStandardMaterial({ color: 0x5a3e28 });
+          const leafMat = new THREE.MeshStandardMaterial({ color: 0x387842 });
+          const berryMat = new THREE.MeshStandardMaterial({ color: 0xc92f2f, roughness: 0.35 });
+          for (let i = 0; i < 5; i++) {
+            const a = (i / 5) * Math.PI * 2;
+            const b = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.025, 0.62, 5), branchMat);
+            b.position.set(Math.cos(a) * 0.12, 0.84, Math.sin(a) * 0.12);
+            g.add(b);
+            const lf = new THREE.Mesh(new THREE.DodecahedronGeometry(0.14, 0), leafMat);
+            lf.position.set(Math.cos(a) * 0.2, 0.96, Math.sin(a) * 0.2);
+            g.add(lf);
+            const berry = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), berryMat);
+            berry.scale.set(0.85, 1.25, 0.85);
+            berry.position.set(Math.cos(a) * 0.22, 1.12, Math.sin(a) * 0.22);
+            g.add(berry);
+          }
+        }
+        return g;
+      }
+
+      // Raised stone bed under herbs
+      addBox(7.8, 0.28, 1.65, mats.creamWall, 0, 0.18, 6.2);
+      herbKeys.forEach((key, idx) => {
+        const x = -3.2 + idx * 1.28;
+        const model = buildHerbModel(key);
+        model.position.set(x, 0.32, 6.2);
+        scene.add(model);
+        const h = HERBS_DATA[key];
+        registerInteractable(model, {
+          name: h.name,
+          category: h.category,
+          appearance: h.appearance,
+          historicalUse: h.historicalUse,
+          records: h.records,
+          isHerb: true
+        });
+      });
+
+      /* ---------------- ROOM 5: LIBRARY & MANUSCRIPTS (North Wing) ---------------- */
+      const libCarpet = new THREE.Mesh(
+        new THREE.PlaneGeometry(8.6, 3.6),
+        new THREE.MeshStandardMaterial({ map: carpetGreenTex, roughness: 0.95 })
+      );
+      libCarpet.rotation.x = -Math.PI / 2;
+      libCarpet.position.set(0, 0.18, -7.5);
+      libCarpet.receiveShadow = true;
+      scene.add(libCarpet);
+
+      // 6 & 7. Tall Wooden Bookshelves filled with Colorful Manuscripts
+      const bookColors = [0x7b2d26, 0x1f5c4d, 0x8a6427, 0x3b4d71, 0x5c3728, 0x2c6e5b];
+      function createBookcase(x, z) {
+        const g = new THREE.Group();
+        addBox(3.4, 3.0, 0.65, mats.woodDark, 0, 1.5, 0, g);
+        for (let r = 0; r < 4; r++) {
+          const y = 0.45 + r * 0.66;
+          addBox(3.2, 0.08, 0.6, mats.wood, 0, y, 0.04, g);
+          for (let b = 0; b < 9; b++) {
+            const bm = new THREE.MeshStandardMaterial({ color: bookColors[(r + b) % bookColors.length], roughness: 0.7 });
+            const bh = 0.38 + ((r + b) % 3) * 0.05;
+            const book = new THREE.Mesh(new THREE.BoxGeometry(0.24, bh, 0.34), bm);
+            book.position.set(-1.32 + b * 0.32, y + 0.04 + bh / 2, 0.08);
+            g.add(book);
+          }
+        }
+        g.position.set(x, 0.16, z);
+        scene.add(g);
+        registerInteractable(g, OBJECT_INFO.qolyozma_kitoblar);
+      }
+      createBookcase(-2.4, -9.2);
+      createBookcase(2.4, -9.2);
+
+      // Center reading stand (*Lavh*) with open "Tib qonunlari"
+      const lavh = new THREE.Group();
+      addBox(0.95, 0.88, 0.65, mats.woodDark, 0, 0.44, 0, lavh);
+      const standTop = addBox(1.15, 0.08, 0.72, mats.wood, 0, 0.94, 0, lavh);
+      standTop.rotation.x = 0.28;
+      const canonBook = new THREE.Mesh(
+        new THREE.BoxGeometry(0.9, 0.08, 0.56),
+        new THREE.MeshStandardMaterial({ map: manuscriptTex, roughness: 0.8 })
+      );
+      canonBook.position.set(0, 1.0, 0.02);
+      canonBook.rotation.x = 0.28;
+      lavh.add(canonBook);
+      lavh.position.set(0, 0.16, -7.2);
+      scene.add(lavh);
+      registerInteractable(lavh, OBJECT_INFO.qolyozma_kitoblar);
+
+      addCandleLight(0, 2.3, -7.2, 1.0, 10);
+
+      setProgress(78);
+
+      /* ---------------- SELECTION HIGHLIGHT RING ---------------- */
+      const selRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.55, 0.7, 28),
+        new THREE.MeshBasicMaterial({ color: 0xe4bf68, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+      );
+      selRing.rotation.x = -Math.PI / 2;
+      selRing.visible = false;
+      scene.add(selRing);
+
+      /* ---------------- PROJECTED 3D ROOM PINS ---------------- */
+      TOUR_STOPS.forEach((stop, idx) => {
+        const el = document.createElement('button');
+        el.className = 'room-pin';
+        el.textContent = stop.short;
+        el.addEventListener('click', () => goToRoom(idx));
+        labelsLayer.appendChild(el);
+        roomPins.push({ el, pos: new THREE.Vector3(stop.pinPos.x, stop.pinPos.y, stop.pinPos.z) });
+      });
+
+      function updateRoomPins() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        roomPins.forEach((pin) => {
+          if (!state.labelsVisible) {
+            pin.el.classList.add('hidden');
+            return;
+          }
+          const v = pin.pos.clone().project(camera);
+          if (v.z > 1 || v.x < -1.05 || v.x > 1.05 || v.y < -1.05 || v.y > 1.05) {
+            pin.el.classList.add('hidden');
+          } else {
+            pin.el.classList.remove('hidden');
+            pin.el.style.left = ((v.x * 0.5 + 0.5) * w) + 'px';
+            pin.el.style.top = ((-v.y * 0.5 + 0.5) * h) + 'px';
+          }
+        });
+      }
+
+      /* ---------------- CAMERA TWEEN ---------------- */
+      function flyTo(camPos, targetPos, duration = 1.05) {
+        state.camAnim.active = true;
+        state.camAnim.t = 0;
+        state.camAnim.duration = duration;
+        state.camAnim.startPos.copy(camera.position);
+        state.camAnim.endPos.set(camPos.x, camPos.y, camPos.z);
+        state.camAnim.startTarget.copy(controls.target);
+        state.camAnim.endTarget.set(targetPos.x, targetPos.y, targetPos.z);
+      }
+
+      /* ---------------- UI POPULATION & HANDLERS ---------------- */
+      const roomListEl = document.getElementById('room-list');
+      TOUR_STOPS.forEach((stop, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'btn room-btn' + (idx === 0 ? ' active' : '');
+        btn.innerHTML = `<span class="num">${idx + 1}</span><span>${stop.short}</span>`;
+        btn.addEventListener('click', () => goToRoom(idx));
+        roomListEl.appendChild(btn);
+      });
+
+      const herbChipsEl = document.getElementById('herb-chips');
+      herbKeys.forEach((key) => {
+        const h = HERBS_DATA[key];
+        const btn = document.createElement('button');
+        btn.className = 'herb-chip';
+        btn.textContent = h.name.split(' ')[0];
+        btn.addEventListener('click', () => {
+          flyTo(h.cam, h.target, 0.9);
+          showInfoPanel({
+            name: h.name,
+            category: h.category,
+            appearance: h.appearance,
+            historicalUse: h.historicalUse,
+            records: h.records,
+            isHerb: true
+          });
+          if (window.innerWidth <= 720) sideNav.classList.add('collapsed');
+        });
+        herbChipsEl.appendChild(btn);
+      });
+
+      function renderDots(el, count, activeIdx) {
+        el.innerHTML = '';
+        for (let i = 0; i < count; i++) {
+          const d = document.createElement('div');
+          d.className = 'step-dot' + (i < activeIdx ? ' done' : i === activeIdx ? ' active' : '');
+          el.appendChild(d);
+        }
+      }
+
+      function updateTourUI() {
+        const stop = TOUR_STOPS[state.activeRoomIdx];
+        tourTitle.textContent = stop.title;
+        tourDesc.textContent = stop.desc;
+        if (state.dockMode === 'tour') {
+          dockStatus.textContent = `${state.activeRoomIdx + 1} / ${TOUR_STOPS.length} — ${stop.short}`;
+        }
+        renderDots(tourDots, TOUR_STOPS.length, state.activeRoomIdx);
+        document.querySelectorAll('.room-btn').forEach((b, i) => {
+          b.classList.toggle('active', i === state.activeRoomIdx);
+        });
+      }
+
+      function updatePrepUI() {
+        const st = PREP_STEPS[state.prep.step];
+        prepTitle.textContent = st.title;
+        prepDesc.textContent = st.desc;
+        if (state.dockMode === 'prep') {
+          dockStatus.textContent = `${state.prep.step + 1} / ${PREP_STEPS.length} — ${state.prep.playing ? 'Animatsiya faol' : 'To‘xtatilgan'}`;
+        }
+        renderDots(prepDots, PREP_STEPS.length, state.prep.step);
+      }
+
+      function goToRoom(idx) {
+        state.activeRoomIdx = (idx + TOUR_STOPS.length) % TOUR_STOPS.length;
+        const stop = TOUR_STOPS[state.activeRoomIdx];
+        flyTo(stop.cam, stop.target, 1.05);
+        setDockMode('tour');
+        updateTourUI();
+        if (window.innerWidth <= 720) sideNav.classList.add('collapsed');
+      }
+
+      function setDockMode(mode) {
+        state.dockMode = mode;
+        document.getElementById('tab-tour').classList.toggle('active', mode === 'tour');
+        document.getElementById('tab-prep').classList.toggle('active', mode === 'prep');
+        tourBody.style.display = mode === 'tour' ? 'flex' : 'none';
+        prepBody.style.display = mode === 'prep' ? 'flex' : 'none';
+        if (mode === 'tour') updateTourUI();
+        else {
+          updatePrepUI();
+          flyTo({ x: 5.5, y: 3.3, z: -1.1 }, { x: 8.6, y: 1.35, z: -2.6 }, 1.0);
+        }
+      }
+
+      function showInfoPanel(info, worldPos) {
+        infoCategory.textContent = info.category || 'Tarixiy obyekt';
+        infoTitle.textContent = info.name;
+        if (info.isHerb) {
+          infoBody.innerHTML = `
+            <div class="info-block"><h4>Tashqi ko‘rinishi</h4><p>${info.appearance}</p></div>
+            <div class="info-block"><h4>Tarixiy tabobatda qo‘llanilishi</h4><p>${info.historicalUse}</p></div>
+            <div class="info-block"><h4>Qadimgi tabiblar yozuvlarida</h4><p>${info.records}</p></div>
+            <div class="edu-note">Tarixiy eslatma: Ushbu ma‘lumot faqat tarixiy-ta‘limiy maqsadda berilgan. Zamonaviy tibbiy samaradorlik yoki davolash tavsiyasi sifatida qabul qilinmasligi kerak.</div>
+          `;
+        } else {
+          infoBody.innerHTML = `
+            <div class="info-block"><h4>Vazifasi</h4><p>${info.function}</p></div>
+            <div class="info-block"><h4>Tarixiy ahamiyati</h4><p>${info.significance}</p></div>
+            <div class="edu-note">8-sinf uchun eslatma: O‘rta asr bimaristonlari zamonaviy klinikalar emas, ammo ularning tarixiy ajdodlari hisoblanadi.</div>
+          `;
+        }
+        infoPanel.classList.remove('hidden');
+
+        if (worldPos) {
+          selRing.position.set(worldPos.x, Math.max(0.22, worldPos.y), worldPos.z);
+          selRing.visible = true;
+        }
+      }
+
+      /* ---------------- HISTORY MODAL ---------------- */
+      let activeTopicIdx = 0;
+      function renderHistoryTopic(idx) {
+        activeTopicIdx = idx;
+        historyContentEl.innerHTML = HISTORY_TOPICS[idx].html;
+        document.querySelectorAll('.topic-btn').forEach((b, i) => {
+          b.classList.toggle('active', i === idx);
+        });
+      }
+      HISTORY_TOPICS.forEach((t, idx) => {
+        const b = document.createElement('button');
+        b.className = 'topic-btn' + (idx === 0 ? ' active' : '');
+        b.textContent = t.title;
+        b.addEventListener('click', () => renderHistoryTopic(idx));
+        historyTopicsEl.appendChild(b);
+      });
+      renderHistoryTopic(0);
+
+      /* ---------------- WIRE BUTTONS ---------------- */
+      document.getElementById('btn-toggle-nav').addEventListener('click', () => {
+        sideNav.classList.toggle('collapsed');
+      });
+      document.getElementById('btn-start-tour').addEventListener('click', () => {
+        setDockMode('tour');
+        goToRoom(0);
+      });
+      document.getElementById('btn-open-history').addEventListener('click', () => {
+        historyModal.classList.remove('hidden');
+      });
+      document.getElementById('btn-close-history').addEventListener('click', () => {
+        historyModal.classList.add('hidden');
+      });
+      historyModal.addEventListener('click', (e) => {
+        if (e.target === historyModal) historyModal.classList.add('hidden');
+      });
+      document.getElementById('btn-close-info').addEventListener('click', () => {
+        infoPanel.classList.add('hidden');
+        selRing.visible = false;
+      });
+      document.getElementById('btn-reset-cam').addEventListener('click', () => {
+        goToRoom(0);
+        infoPanel.classList.add('hidden');
+        selRing.visible = false;
+      });
+      document.getElementById('btn-toggle-labels').addEventListener('click', (e) => {
+        state.labelsVisible = !state.labelsVisible;
+        e.currentTarget.classList.toggle('active', state.labelsVisible);
+      });
+      document.getElementById('btn-toggle-labels').classList.add('active');
+
+      document.getElementById('btn-toggle-walls').addEventListener('click', () => {
+        state.lowFrontWalls = !state.lowFrontWalls;
+        frontWallsGroup.scale.y = state.lowFrontWalls ? 0.38 : 1.0;
+        document.getElementById('walls-state').textContent = state.lowFrontWalls ? 'Past' : 'To‘liq';
+      });
+
+      document.getElementById('tab-tour').addEventListener('click', () => setDockMode('tour'));
+      document.getElementById('tab-prep').addEventListener('click', () => setDockMode('prep'));
+      document.getElementById('btn-tour-prev').addEventListener('click', () => goToRoom(state.activeRoomIdx - 1));
+      document.getElementById('btn-tour-next').addEventListener('click', () => goToRoom(state.activeRoomIdx + 1));
+
+      // Preparation Animation Controls
+      document.getElementById('btn-prep-play').addEventListener('click', () => {
+        state.prep.playing = true;
+        updatePrepUI();
+      });
+      document.getElementById('btn-prep-pause').addEventListener('click', () => {
+        state.prep.playing = false;
+        updatePrepUI();
+      });
+      document.getElementById('btn-prep-next').addEventListener('click', () => {
+        state.prep.step = (state.prep.step + 1) % PREP_STEPS.length;
+        state.prep.stepProgress = 0;
+        updatePrepUI();
+      });
+      document.getElementById('btn-prep-reset').addEventListener('click', () => {
+        state.prep.playing = false;
+        state.prep.step = 0;
+        state.prep.stepProgress = 0;
+        updatePrepUI();
+      });
+
+      // Collapse side nav automatically on small screens
+      if (window.innerWidth <= 720) {
+        sideNav.classList.add('collapsed');
+      }
+
+      /* ---------------- RAYCASTER (HOVER & CLICK) ---------------- */
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      let downPos = { x: 0, y: 0 };
+
+      function getHit(clientX, clientY) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(interactables, false);
+        return hits.length > 0 ? hits[0] : null;
+      }
+
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        downPos = { x: e.clientX, y: e.clientY };
+      });
+
+      renderer.domElement.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'touch') return;
+        const hit = getHit(e.clientX, e.clientY);
+        if (hit && hit.object.userData.info) {
+          renderer.domElement.style.cursor = 'pointer';
+          hoverTip.textContent = hit.object.userData.info.name;
+          hoverTip.style.left = e.clientX + 'px';
+          hoverTip.style.top = e.clientY + 'px';
+          hoverTip.style.display = 'block';
+        } else {
+          renderer.domElement.style.cursor = 'grab';
+          hoverTip.style.display = 'none';
+        }
+      });
+
+      renderer.domElement.addEventListener('pointerup', (e) => {
+        const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+        if (dist > 6) return; // Ignore drag orbits
+        const hit = getHit(e.clientX, e.clientY);
+        if (hit && hit.object.userData.info) {
+          showInfoPanel(hit.object.userData.info, hit.point);
+        }
+      });
+
+      /* ---------------- PREPARATION ANIMATION LOOP ---------------- */
+      function updatePreparationAnimation(dt, elapsed) {
+        const { pestle, animHerb, animJug, mixMesh, finalFlask, ffLiquid } = animRefs;
+        if (!pestle) return;
+
+        if (state.prep.playing) {
+          state.prep.stepProgress += dt * 0.36;
+          if (state.prep.stepProgress >= 1) {
+            state.prep.stepProgress = 0;
+            state.prep.step = (state.prep.step + 1) % PREP_STEPS.length;
+            updatePrepUI();
+          }
+        }
+
+        const s = state.prep.step;
+        // Defaults
+        if (s === 0) {
+          // 1. Selecting herb bunch
+          animHerb.visible = true;
+          animHerb.position.set(-0.55, 0.16 + Math.sin(elapsed * 3) * 0.06, 0.65);
+          animHerb.scale.setScalar(1.0);
+          pestle.position.set(0.08, 0.44, 0);
+          pestle.rotation.z = -0.35;
+          animJug.position.set(0.55, 0, -0.55);
+          animJug.rotation.z = 0;
+          mixMesh.visible = false;
+          ffLiquid.scale.y = 0.05;
+        } else if (s === 1) {
+          // 2. Placing herb into mortar
+          const p = (Math.sin(elapsed * 2.2) * 0.5 + 0.5);
+          animHerb.visible = true;
+          animHerb.position.set(-0.55 * (1 - p), 0.18 + Math.sin(p * Math.PI) * 0.55, 0.65 * (1 - p));
+          animHerb.scale.setScalar(1 - p * 0.35);
+          pestle.position.set(0.18, 0.54, 0);
+          pestle.rotation.z = -0.55;
+          mixMesh.visible = p > 0.55;
+          mixMesh.material.color.setHex(0x4ca66b);
+          ffLiquid.scale.y = 0.05;
+        } else if (s === 2) {
+          // 3. Crushing / Grinding
+          animHerb.visible = false;
+          mixMesh.visible = true;
+          mixMesh.material.color.setHex(0x3f8f54);
+          pestle.position.set(0, 0.36 + Math.abs(Math.sin(elapsed * 7)) * 0.16, 0);
+          pestle.rotation.z = Math.sin(elapsed * 3.5) * 0.18;
+          animJug.position.set(0.55, 0, -0.55);
+          animJug.rotation.z = 0;
+          ffLiquid.scale.y = 0.05;
+        } else if (s === 3) {
+          // 4. Mixing with liquid
+          animHerb.visible = false;
+          mixMesh.visible = true;
+          mixMesh.material.color.setHex(0x2d8a75);
+          animJug.position.set(0.32, 0.42, -0.05);
+          animJug.rotation.z = 0.85 + Math.sin(elapsed * 4) * 0.08;
+          pestle.position.set(Math.cos(elapsed * 4.5) * 0.08, 0.42, Math.sin(elapsed * 4.5) * 0.08);
+          pestle.rotation.z = 0.15;
+          ffLiquid.scale.y = 0.05;
+        } else if (s === 4) {
+          // 5. Transferring prepared mixture to flask
+          animHerb.visible = false;
+          mixMesh.visible = true;
+          animJug.position.set(0.55, 0, -0.55);
+          animJug.rotation.z = 0;
+          pestle.position.set(0.24, 0.44, 0.15);
+          pestle.rotation.z = -0.6;
+          const fillLvl = 0.25 + (Math.sin(elapsed * 2) * 0.5 + 0.5) * 0.72;
+          ffLiquid.scale.y = fillLvl;
+          finalFlask.position.y = Math.sin(elapsed * 2.5) * 0.03;
+        }
+      }
+
+      /* ---------------- MAIN ANIMATION LOOP ---------------- */
+      const clock = new THREE.Clock();
+      let elapsed = 0;
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        elapsed += dt;
+
+        // Smooth camera fly-to
+        if (state.camAnim.active) {
+          state.camAnim.t += dt / state.camAnim.duration;
+          const k = Math.min(1, state.camAnim.t);
+          const ease = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+          camera.position.lerpVectors(state.camAnim.startPos, state.camAnim.endPos, ease);
+          controls.target.lerpVectors(state.camAnim.startTarget, state.camAnim.endTarget, ease);
+          if (k >= 1) state.camAnim.active = false;
+        }
+
+        if (controls && typeof controls.update === 'function') controls.update();
+
+        // Courtyard Fountain droplets
+        fountainDrops.forEach((d) => {
+          const t = (elapsed * d.speed + d.userData.phase) % 1;
+          const r = 0.12 + t * 1.15;
+          const y = 1.48 + Math.sin(t * Math.PI) * 0.78 - t * 0.92;
+          d.position.set(Math.cos(d.userData.angle) * r, y, Math.sin(d.userData.angle) * r);
+        });
+
+        fountainRings.forEach((ring) => {
+          const t = (elapsed * 0.65 + ring.userData.phase) % 1;
+          const s = 0.6 + t * 3.1;
+          ring.scale.set(s, s, 1);
+          ring.material.opacity = (1 - t) * 0.5;
+        });
+
+        // Subtle candle flicker
+        candleLights.forEach((c) => {
+          c.light.intensity = c.base + Math.sin(elapsed * 8 + c.phase) * 0.08 + Math.cos(elapsed * 13 + c.phase) * 0.04;
+        });
+
+        // Selection ring pulse
+        if (selRing.visible) {
+          const p = 1 + Math.sin(elapsed * 4.5) * 0.1;
+          selRing.scale.set(p, p, 1);
+        }
+
+        updatePreparationAnimation(dt, elapsed);
+        renderer.render(scene, camera);
+        updateRoomPins();
+      }
+
+      /* ---------------- RESIZE ---------------- */
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      /* ---------------- START ---------------- */
+      updateTourUI();
+      updatePrepUI();
+      setProgress(100);
+      setTimeout(() => {
+        loadingScreen.classList.add('hidden');
+      }, 450);
+
+      animate();
+    })();
+  </script>
+</body>
+</html>
